@@ -1,0 +1,87 @@
+{
+  "name": "Game Automation & Visual Navigation",
+  "description": "Provides 2.5D/3D game visual navigation, perspective calibration, JPS pathfinding, autonomous frontier exploration, optical flow anti-stuck guard, and KMBox / Makcu hardware input simulation",
+  "group": "Game",
+  "actions": {
+    "GameCalibrate": {
+      "display_name": "Game Calibration (GameCalibrate)",
+      "description": "Configure or interactively calibrate minimap ROI, perspective homography/affine matrices, and player self-masking",
+      "presets": {
+        "Auto": "Auto (Inferred by window title)",
+        "ArpgLastEpoch": "ArpgLastEpoch (Last Epoch)",
+        "ArpgDiabloPoE": "ArpgDiabloPoE (Diablo IV / PoE)",
+        "Mmo2DTopDown": "Mmo2DTopDown (2D/2.5D Isometric)",
+        "Mmo3DHeadingWASD": "Mmo3DHeadingWASD (3D WASD)",
+        "Custom": "Custom (Manual Tuning)",
+        "2.5D_Isometric": "2.5D_Isometric (Isometric 2.5D)",
+        "2D_TopDown": "2D_TopDown (Top-Down Orthogonal)",
+        "3D_HeadingWASD": "3D_HeadingWASD (Free Camera WASD)",
+        "Custom_PointPairs": "Custom_PointPairs (Manual Point Pairs)",
+        "BezierClick": "BezierClick (Bézier Smooth Click)",
+        "HoldClick": "HoldClick (Continuous Hold Click)",
+        "HeadingWASD_3D": "HeadingWASD_3D (WASD Movement)",
+        "KMBoxClick": "KMBoxClick (Hardware Box Click)",
+        "VirtualJoystick_Mobile": "VirtualJoystick_Mobile (Virtual Joystick)",
+        "PlayerFacing": "PlayerFacing (Rotates with Player)",
+        "FixedNorth": "FixedNorth (Fixed North)",
+        "DynamicYaw": "DynamicYaw (Dynamic Heading)"
+      }
+    },
+    "GameNavigateTo": {
+      "display_name": "Navigate to Target (GameNavigateTo)",
+      "description": "Binarize minimap, plan optimal path with JPS/A*, and drive character movement until arrival"
+    },
+    "GameFrontierExplore": {
+      "display_name": "Frontier Fog Exploration (GameFrontierExplore)",
+      "description": "Autonomous unattended frontier exploration and blackbox inspection with fog boundary clustering and auto-recovery"
+    },
+    "GameCoordMap": {
+      "display_name": "Coordinate Matrix Projection (GameCoordMap)",
+      "description": "Project minimap and ground coordinates to screen viewport pixel coordinates using homography matrices"
+    },
+    "GameStuckGuard": {
+      "display_name": "Optical Flow Stuck Guard (GameStuckGuard)",
+      "description": "Detect character immobilization using Lucas-Kanade optical flow, triggering tiered unstick routines and costmap penalties"
+    },
+    "GameHardwareInput": {
+      "display_name": "KMBox / Makcu Hardware Input (GameHardwareInput)",
+      "description": "Control hardware simulation boxes via USB Serial (KMBox B+ / Makcu) or High-Speed UDP (KMBox Net) for anti-cheat bypass"
+    },
+    "GameRelocalize": {
+      "display_name": "Global Spatial Relocalization (GameRelocalize)",
+      "description": "Performs global visual relocalization via DuckDB spatial memory and rotation-invariant polar annular harmonic projection, resolving kidnapped robot problems"
+    },
+    "GameCombatLoop": {
+      "display_name": "Automated Combat Loop (GameCombatLoop)",
+      "description": "Monitors HUD HP/Mana and visible enemies (health-bar CV, YOLO ONNX, or Hybrid fusion) with smart target gating, torso auto-aim, potion triggers, custom ROIs, and live debug overlay",
+      "presets": {
+        "StandAndCast": "StandAndCast (Stand & Cast)",
+        "StutterStep": "StutterStep (Stutter Step)",
+        "Auto": "Auto (Inherit Active Game Profile)",
+        "ArpgDualOrb": "ArpgDualOrb (Vertical Circular Orbs)",
+        "HorizontalBar": "HorizontalBar (Horizontal Status Bars)",
+        "Off": "Off (Disabled)",
+        "Overlay": "Overlay (Live HP/Mana/Monster ROIs, Enemy Boxes & Aim Reticle)",
+        "ObserveOnly": "ObserveOnly (Passive Visual Check, Zero Keyboard/Mouse Input)",
+        "HealthBarRed": "HealthBarRed (Red Enemy Bars · Cast Only on Sight & Auto-Aim)",
+        "HealthBarMulti": "HealthBarMulti (Normal/Elite/Boss Bars · Prioritize Elites/Bosses)",
+        "YoloOnnx": "YoloOnnx (YOLO ONNX Model · Works Without Health Bars, Ideal for Last Epoch / PoE)",
+        "Hybrid": "Hybrid (YOLO + Health-Bar Fusion · Recommended, Falls Back to CV if Model Missing)",
+        "DetectOnly": "DetectOnly (Detect & Highlight Only, Uses YOLO+CV When Available, No Aim Override)"
+      }
+    },
+    "GameLootPicker": {
+      "display_name": "Auto Loot Picker (GameLootPicker)",
+      "description": "Blackbox recognition of Loot Filter highlighted text boxes, automatically clicking bottom-center pixels to pick up ground loot"
+    },
+    "GamePatrolLoop": {
+      "display_name": "Fixed Topological Patrol (GamePatrolLoop)",
+      "description": "Patrols fixed waypoint graph from DuckDB spatial memory with polar annular harmonic fingerprint auto-calibration for zero-drift navigation",
+      "presets": {
+        "LoopCycle": "LoopCycle (Continuous Loop)",
+        "Once": "Once (Single Patrol)",
+        "PingPong": "PingPong (Ping-Pong Shuttle)"
+      }
+    }
+  }
+}

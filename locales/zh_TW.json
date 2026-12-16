@@ -1,0 +1,87 @@
+{
+  "name": "遊戲黑盒仿真與視覺導航 (Game Automation & Navigation)",
+  "description": "提供 2.5D/3D 遊戲視覺導航、透視投影標定、JPS 智慧尋路、自主前沿迷霧巡檢、光流防卡死脫困與 KMBox / Makcu 硬體級人機擬真互動",
+  "group": "遊戲黑盒",
+  "actions": {
+    "GameCalibrate": {
+      "display_name": "遊戲標定與上下文配置 (GameCalibrate)",
+      "description": "配置或互動式標定小地圖 ROI、地表透視矩陣 (4點單應性/3點仿射) 及玩家中心消解遮罩",
+      "presets": {
+        "Auto": "Auto (根據視窗標題自動識別)",
+        "ArpgLastEpoch": "ArpgLastEpoch (最後紀元)",
+        "ArpgDiabloPoE": "ArpgDiabloPoE (暗黑/PoE)",
+        "Mmo2DTopDown": "Mmo2DTopDown (2D平面MMO)",
+        "Mmo3DHeadingWASD": "Mmo3DHeadingWASD (3D WASD)",
+        "Custom": "Custom (純手動)",
+        "2.5D_Isometric": "2.5D_Isometric (斜俯視/等距)",
+        "2D_TopDown": "2D_TopDown (正俯視/平面)",
+        "3D_HeadingWASD": "3D_HeadingWASD (自由視角/WASD)",
+        "Custom_PointPairs": "Custom_PointPairs (手動點對)",
+        "BezierClick": "BezierClick (擬真滑鼠點地)",
+        "HoldClick": "HoldClick (長按滑鼠走位)",
+        "HeadingWASD_3D": "HeadingWASD_3D (WASD鍵盤移動)",
+        "KMBoxClick": "KMBoxClick (硬體盒子點地)",
+        "VirtualJoystick_Mobile": "VirtualJoystick_Mobile (手遊虛擬搖桿)",
+        "PlayerFacing": "PlayerFacing (隨角色/鏡頭旋轉)",
+        "FixedNorth": "FixedNorth (固定北向)",
+        "DynamicYaw": "DynamicYaw (自由朝向)"
+      }
+    },
+    "GameNavigateTo": {
+      "display_name": "定向尋路導航 (GameNavigateTo)",
+      "description": "二值化小地圖並規劃從當前座標到目標點的最優路徑，驅動角色移動直到抵達"
+    },
+    "GameFrontierExplore": {
+      "display_name": "自主前沿巡檢 (GameFrontierExplore)",
+      "description": "全自動無人值守前沿探索與黑盒巡檢，自動聚類迷霧邊界並決策推進，內建光流脫困"
+    },
+    "GameCoordMap": {
+      "display_name": "座標矩陣投射 (GameCoordMap)",
+      "description": "利用透視矩陣將小地圖/柵格點逆映射為視口絕對像素或歸一化座標"
+    },
+    "GameStuckGuard": {
+      "display_name": "光流卡死監測與脫困 (GameStuckGuard)",
+      "description": "基於稀疏光流檢測遊戲畫面位移量，發生卡死時觸發分級脫困與局部代價地圖阻斷"
+    },
+    "GameHardwareInput": {
+      "display_name": "KMBox / Makcu 硬體外設控制 (GameHardwareInput)",
+      "description": "透過 USB 串列埠 (KMBox B+ / Makcu) 或高速 UDP (KMBox Net) 物理硬體級繞過反作弊鍵鼠模擬"
+    },
+    "GameRelocalize": {
+      "display_name": "空間指紋全局重定位 (GameRelocalize)",
+      "description": "利用 DuckDB 空間記憶庫與旋轉不變性極坐標環諧投影指紋，解決傳送/黑屏/復活/換圖後的機器人綁架問題，輸出直觀地圖別名供 Switch 分流"
+    },
+    "GameCombatLoop": {
+      "display_name": "自動戰鬥與施法循環 (GameCombatLoop)",
+      "description": "監控 HUD 血量/能量狀態與視野內敵方怪物（支援頭頂血條 CV、YOLO ONNX 模型及混合融合），支援智慧鎖敵自瞄、有怪才放技能、自動喝藥、自訂血藍/怪物區 ROI 與多圖層即時除錯疊層",
+      "presets": {
+        "StandAndCast": "StandAndCast (站立連續施法)",
+        "StutterStep": "StutterStep (走打結合)",
+        "Auto": "Auto (自動繼承目前遊戲預設)",
+        "ArpgDualOrb": "ArpgDualOrb (ARPG 圓形血藍球 · 垂直填充)",
+        "HorizontalBar": "HorizontalBar (橫向血藍條 · 水平填充)",
+        "Off": "Off (關閉)",
+        "Overlay": "Overlay (Slint 透明疊層：血藍/怪物區 ROI、怪血條框、瞄準準星)",
+        "ObserveOnly": "ObserveOnly (純觀察模式：零鍵鼠輸入，即時驗證血藍與怪物偵測)",
+        "HealthBarRed": "HealthBarRed (紅血條 CV · 有怪才放技能並自瞄)",
+        "HealthBarMulti": "HealthBarMulti (多色血條 CV · 普通/精英/Boss 優先)",
+        "YoloOnnx": "YoloOnnx (YOLO ONNX 模型 · 無需血條，適配最後紀元/PoE)",
+        "Hybrid": "Hybrid (YOLO 模型 + 多色血條融合 · 推薦，無模型自動降級 CV)",
+        "DetectOnly": "DetectOnly (僅偵測標框與瞄準點，有模型自動融合 YOLO+CV，不搶滑鼠)"
+      }
+    },
+    "GameLootPicker": {
+      "display_name": "掉落物品拾取 (GameLootPicker)",
+      "description": "黑盒識別裝備過濾器高亮文本框，計算底邊中心物理像素自動點擊拾取地面掉落物"
+    },
+    "GamePatrolLoop": {
+      "display_name": "固定拓撲巡航 (GamePatrolLoop)",
+      "description": "基於 DuckDB 空間記憶圖與極座標環諧指紋，按拓撲 Waypoint 序列自動循環巡邏，實現無偏移巡航",
+      "presets": {
+        "LoopCycle": "LoopCycle (首尾閉環循環)",
+        "Once": "Once (單次巡航)",
+        "PingPong": "PingPong (往複折返)"
+      }
+    }
+  }
+}

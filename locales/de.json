@@ -1,0 +1,87 @@
+{
+  "name": "Spielautomatisierung und visuelle Navigation",
+  "description": "Bietet 2.5D/3D-Spielnavigationssysteme, perspektivische Kalibrierung, JPS-Pfadfindung, autonome Frontier-Nebel-Erkundung, Optical-Flow-Befreiung und KMBox / Makcu Hardware-Eingabesimulation",
+  "group": "Spielautomatisierung",
+  "actions": {
+    "GameCalibrate": {
+      "display_name": "Spielkalibrierung (GameCalibrate)",
+      "description": "Konfigurieren oder interaktives Kalibrieren von Minimap-ROI, perspektivischen Homographie-/Affinitätsmatrizen und Spieler-Selbstmaskierung",
+      "presets": {
+        "Auto": "Auto (Automatisch nach Fenstertitel)",
+        "ArpgLastEpoch": "ArpgLastEpoch (Last Epoch)",
+        "ArpgDiabloPoE": "ArpgDiabloPoE (Diablo IV / PoE)",
+        "Mmo2DTopDown": "Mmo2DTopDown (2D/2.5D Draufsicht)",
+        "Mmo3DHeadingWASD": "Mmo3DHeadingWASD (3D WASD-Steuerung)",
+        "Custom": "Custom (Manuell)",
+        "2.5D_Isometric": "2.5D_Isometric (Isometrisch 2.5D)",
+        "2D_TopDown": "2D_TopDown (Draufsicht 2D-Ebene)",
+        "3D_HeadingWASD": "3D_HeadingWASD (Freie Kamera WASD)",
+        "Custom_PointPairs": "Custom_PointPairs (Manuelle Punktpaare)",
+        "BezierClick": "BezierClick (Bézier-Mausklick)",
+        "HoldClick": "HoldClick (Gedrückt halten)",
+        "HeadingWASD_3D": "HeadingWASD_3D (WASD-Tastaturbewegung)",
+        "KMBoxClick": "KMBoxClick (Hardware-Box-Klick)",
+        "VirtualJoystick_Mobile": "VirtualJoystick_Mobile (Virtueller Joystick)",
+        "PlayerFacing": "PlayerFacing (Drehung mit Spieler)",
+        "FixedNorth": "FixedNorth (Fest nach Norden)",
+        "DynamicYaw": "DynamicYaw (Dynamische Azimutausrichtung)"
+      }
+    },
+    "GameNavigateTo": {
+      "display_name": "Zielnavigation (GameNavigateTo)",
+      "description": "Minimap binarisieren, optimale Route mit JPS/A* planen und Charakter bis zur Ankunft bewegen"
+    },
+    "GameFrontierExplore": {
+      "display_name": "Frontier-Nebel-Erkundung (GameFrontierExplore)",
+      "description": "Autonome Erkundung mit Nebel-Clustering, Zielentscheidung und integrierter Bewegungserkennung zur Befreiung"
+    },
+    "GameCoordMap": {
+      "display_name": "Koordinaten-Matrix-Projektion (GameCoordMap)",
+      "description": "Projektion von Minimap- und Bodenkoordinaten in Viewport-Pixelkoordinaten mittels Homographie-Matrix"
+    },
+    "GameStuckGuard": {
+      "display_name": "Optical-Flow Feststeck-Wächter (GameStuckGuard)",
+      "description": "Überwachung der Bildverschiebung mittels Optical Flow; Auslösung mehrstufiger Befreiungsaktionen bei Feststecken"
+    },
+    "GameHardwareInput": {
+      "display_name": "KMBox / Makcu Hardware-Eingabe (GameHardwareInput)",
+      "description": "Hardware-Simulation über USB Seriell (KMBox B+ / Makcu) oder High-Speed UDP (KMBox Net) zur Umgehung von Anti-Cheat"
+    },
+    "GameRelocalize": {
+      "display_name": "Globale Raum-Relokalisierung (GameRelocalize)",
+      "description": "Führt globale visuelle Relokalisierung über DuckDB-Raumgedächtnis und rotationsinvariante Polaranularprojektion durch"
+    },
+    "GameCombatLoop": {
+      "display_name": "Automatisierter Kampfschleife (GameCombatLoop)",
+      "description": "Überwacht HUD-HP/Mana und Gegnererkennung (Lebensbalken-CV, YOLO ONNX oder Hybrid-Fusion) mit automatischem Zielen, Ziel-Gating, Trankauslösung, anpassbaren ROIs und Live-Debug-Overlay",
+      "presets": {
+        "StandAndCast": "StandAndCast (Stehen & Zaubern)",
+        "StutterStep": "StutterStep (Schritt-für-Schritt-Kampf)",
+        "Auto": "Auto (Spielprofil übernehmen)",
+        "ArpgDualOrb": "ArpgDualOrb (Vertikale Kugeln)",
+        "HorizontalBar": "HorizontalBar (Horizontale Balken)",
+        "Off": "Off (Aus)",
+        "Overlay": "Overlay (Live-HUD/Monster-ROIs, Gegnerboxen & Fadenkreuz)",
+        "ObserveOnly": "ObserveOnly (Nur beobachten, keine Tastatur-/Mauseingaben)",
+        "HealthBarRed": "HealthBarRed (Rote Gegnerbalken · Zaubern bei Sicht & Auto-Aim)",
+        "HealthBarMulti": "HealthBarMulti (Normal/Elite/Boss · Elite/Boss priorisieren)",
+        "YoloOnnx": "YoloOnnx (YOLO-ONNX-Modell · ohne Lebensbalken, ideal für Last Epoch / PoE)",
+        "Hybrid": "Hybrid (YOLO + Lebensbalken-Fusion · Empfohlen, CV-Fallback ohne Modell)",
+        "DetectOnly": "DetectOnly (Nur Erkennung & Markierung, nutzt YOLO+CV falls vorhanden)"
+      }
+    },
+    "GameLootPicker": {
+      "display_name": "Beute-Sammler (GameLootPicker)",
+      "description": "Erkennt hervorgehobene Gegenstandsboxen des Loot-Filters und klickt automatisch zum Aufsammeln am Boden"
+    },
+    "GamePatrolLoop": {
+      "display_name": "Feste Topologie-Patrouille (GamePatrolLoop)",
+      "description": "Patrouilliert Wegpunkte aus dem DuckDB-Raumgedächtnis mit Polaranular-Projektion zur driftfreien Navigation",
+      "presets": {
+        "LoopCycle": "LoopCycle (Endlosschleife)",
+        "Once": "Once (Einmalig)",
+        "PingPong": "PingPong (Pendel)"
+      }
+    }
+  }
+}

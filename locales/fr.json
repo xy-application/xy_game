@@ -1,0 +1,82 @@
+{
+  "name": "Automatisation de jeu et navigation visuelle",
+  "description": "Fournit la navigation visuelle 2.5D/3D, le calibrage de perspective, la recherche de chemin JPS, l'exploration de frontière avec brouillard, la détection de blocage par flux optique et l'émulation matérielle KMBox / Makcu",
+  "group": "Automatisation de jeu",
+  "actions": {
+    "GameCalibrate": {
+      "display_name": "Calibration de jeu (GameCalibrate)",
+      "description": "Configurer ou calibrer de manière interactive la région de la minicarte, les matrices de projection et le masque du joueur",
+      "presets": {
+        "Auto": "Auto (Détection auto selon titre)",
+        "ArpgLastEpoch": "ArpgLastEpoch (Last Epoch)",
+        "ArpgDiabloPoE": "ArpgDiabloPoE (Diablo IV / PoE)",
+        "Mmo2DTopDown": "Mmo2DTopDown (2D/2.5D Vue du dessus)",
+        "Mmo3DHeadingWASD": "Mmo3DHeadingWASD (3D Vue libre WASD)",
+        "Custom": "Custom (Personnalisé manuel)",
+        "2.5D_Isometric": "2.5D_Isometric (Isométrique 2.5D)",
+        "2D_TopDown": "2D_TopDown (Vue orthogonale de dessus)",
+        "3D_HeadingWASD": "3D_HeadingWASD (Caméra libre WASD)",
+        "Custom_PointPairs": "Custom_PointPairs (Paires de points manuels)",
+        "BezierClick": "BezierClick (Clic fluide de Bézier)",
+        "HoldClick": "HoldClick (Maintien clic)",
+        "HeadingWASD_3D": "HeadingWASD_3D (Déplacement clavier WASD)",
+        "KMBoxClick": "KMBoxClick (Clic boîtier matériel)",
+        "VirtualJoystick_Mobile": "VirtualJoystick_Mobile (Joystick virtuel)",
+        "PlayerFacing": "PlayerFacing (Rotation avec joueur)",
+        "FixedNorth": "FixedNorth (Nord fixe)",
+        "DynamicYaw": "DynamicYaw (Azimut dynamique)"
+      }
+    },
+    "GameNavigateTo": {
+      "display_name": "Navigation vers la cible (GameNavigateTo)",
+      "description": "Binariser la minicarte, planifier l'itinéraire optimal et piloter le personnage jusqu'à destination"
+    },
+    "GameFrontierExplore": {
+      "display_name": "Exploration autonome de frontière (GameFrontierExplore)",
+      "description": "Exploration autonome avec détection du brouillard de guerre, planification d'inspection et auto-récupération"
+    },
+    "GameCoordMap": {
+      "display_name": "Projection matricielle de coordonnées (GameCoordMap)",
+      "description": "Projeter les coordonnées de la minicarte vers l'écran à l'aide de matrices d'homographie"
+    },
+    "GameStuckGuard": {
+      "display_name": "Garde anti-blocage par flux optique (GameStuckGuard)",
+      "description": "Détecter le blocage du personnage via le flux optique et déclencher des actions de déblocage étagées"
+    },
+    "GameHardwareInput": {
+      "display_name": "Contrôle matériel KMBox / Makcu (GameHardwareInput)",
+      "description": "Contrôle matériel via USB Série (KMBox B+ / Makcu) ou UDP rapide (KMBox Net) pour contourner les protections anti-triche"
+    },
+    "GameRelocalize": {
+      "display_name": "Relocalisation Spatiale Globale (GameRelocalize)",
+      "description": "Effectue une relocalisation visuelle globale via la mémoire spatiale DuckDB et la projection annulaire polaire invariante"
+    },
+    "GameCombatLoop": {
+      "display_name": "Boucle de combat automatisée (GameCombatLoop)",
+      "description": "Surveille PV/Mana du HUD et détection ennemie (barres de vie CV, YOLO ONNX ou fusion Hybride) avec visée automatique, déclenchement conditionnel, potions, ROI personnalisables et overlay de débogage",
+      "presets": {
+        "StandAndCast": "StandAndCast (Statique et sorts)",
+        "StutterStep": "StutterStep (Attaque en mouvement)",
+        "Auto": "Auto (Hériter du profil actif)",
+        "ArpgDualOrb": "ArpgDualOrb (Orbes circulaires verticaux)",
+        "HorizontalBar": "HorizontalBar (Barres horizontales)",
+        "Off": "Off (Désactivé)",
+        "Overlay": "Overlay (ROI HUD/Monstres, boîtes ennemies et réticule en direct)",
+        "ObserveOnly": "ObserveOnly (Observation seule, aucune entrée clavier/souris)",
+        "HealthBarRed": "HealthBarRed (Barres rouges · Lancer si ennemi détecté & visée auto)",
+        "HealthBarMulti": "HealthBarMulti (Normal/Élite/Boss · Priorité Élite/Boss)",
+        "YoloOnnx": "YoloOnnx (Modèle YOLO ONNX · sans barre de vie, idéal pour Last Epoch / PoE)",
+        "Hybrid": "Hybrid (Fusion YOLO + barres de vie · Recommandé, repli CV sans modèle)",
+        "DetectOnly": "DetectOnly (Détection et affichage uniquement, fusionne YOLO+CV si modèle présent)"
+      }
+    },
+    "GameLootPicker": {
+      "display_name": "Ramassage de butin (GameLootPicker)",
+      "description": "Reconnaît les boîtes d'objets surbrillées du filtre de butin et clique automatiquement pour ramasser"
+    },
+    "GamePatrolLoop": {
+      "display_name": "Patrouille topologique fixe (GamePatrolLoop)",
+      "description": "Patrouille sur un graphe de points de passage fixes depuis DuckDB avec étalonnage d'empreinte polaire"
+    }
+  }
+}

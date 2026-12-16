@@ -1,0 +1,87 @@
+{
+  "name": "게임 자동화 및 시각 내비게이션 (Game Automation & Navigation)",
+  "description": "2.5D/3D 게임 시각 내비게이션, 투시 보정, JPS 지능형 길찾기, 자율 프론티어 탐색, 광류 기반 끼임 탈출 및 KMBox / Makcu 하드웨어 입력 제어 제공",
+  "group": "게임 자동화",
+  "actions": {
+    "GameCalibrate": {
+      "display_name": "게임 캘리브레이션 (GameCalibrate)",
+      "description": "미니맵 ROI, 지표 투시 행렬(4점 호모그래피/3점 아핀) 및 플레이어 중심 마스크 설정 및 대화형 캘리브레이션",
+      "presets": {
+        "Auto": "Auto (창 제목 기준 자동 감지)",
+        "ArpgLastEpoch": "ArpgLastEpoch (라스트 에포크)",
+        "ArpgDiabloPoE": "ArpgDiabloPoE (디아블로 / PoE)",
+        "Mmo2DTopDown": "Mmo2DTopDown (2D 탑다운 MMO)",
+        "Mmo3DHeadingWASD": "Mmo3DHeadingWASD (3D WASD 자유 시점)",
+        "Custom": "Custom (수동 사용자 정의)",
+        "2.5D_Isometric": "2.5D_Isometric (쿼터뷰/아이소메트릭)",
+        "2D_TopDown": "2D_TopDown (직교 탑다운 평면)",
+        "3D_HeadingWASD": "3D_HeadingWASD (자유 시점 WASD)",
+        "Custom_PointPairs": "Custom_PointPairs (수동 대응점)",
+        "BezierClick": "BezierClick (베지어 부드러운 클릭)",
+        "HoldClick": "HoldClick (길게 누르기 이동)",
+        "HeadingWASD_3D": "HeadingWASD_3D (WASD 키보드 이동)",
+        "KMBoxClick": "KMBoxClick (하드웨어 박스 클릭)",
+        "VirtualJoystick_Mobile": "VirtualJoystick_Mobile (모바일 가상 조이스틱)",
+        "PlayerFacing": "PlayerFacing (플레이어 시점 회전)",
+        "FixedNorth": "FixedNorth (북쪽 고정 정적 방향)",
+        "DynamicYaw": "DynamicYaw (자유 방위각 동적 계산)"
+      }
+    },
+    "GameNavigateTo": {
+      "display_name": "목표 지점 내비게이션 (GameNavigateTo)",
+      "description": "미니맵 이진화 및 최적 경로 계획을 수행하고 목표 좌표에 도착할 때까지 이동 제어"
+    },
+    "GameFrontierExplore": {
+      "display_name": "프론티어 안개 탐색 (GameFrontierExplore)",
+      "description": "무인 자율 프론티어 탐색 및 전장의 안개 경계 클러스터링 기반 순찰 및 광류 탈출 지원"
+    },
+    "GameCoordMap": {
+      "display_name": "좌표 행렬 투영 (GameCoordMap)",
+      "description": "투시 행렬을 사용하여 미니맵/격자 좌표를 화면 절대 픽셀 또는 정규화 좌표로 투영 변환"
+    },
+    "GameStuckGuard": {
+      "display_name": "광류 끼임 감지 및 탈출 (GameStuckGuard)",
+      "description": "희소 광류를 통해 화면 이동량을 모니터링하고 끼임 발생 시 단계별 탈출 동작 및 비용 지도 차단 실행"
+    },
+    "GameHardwareInput": {
+      "display_name": "KMBox / Makcu 하드웨어 입력 제어 (GameHardwareInput)",
+      "description": "USB 시리얼 (KMBox B+ / Makcu) 또는 초고속 UDP (KMBox Net)를 통한 안티치트 우회 물리 하드웨어 키마 제어"
+    },
+    "GameRelocalize": {
+      "display_name": "공간 지문 글로벌 재위치화 (GameRelocalize)",
+      "description": "DuckDB 공간 메모리와 회전 불변 극좌표 환상 투영 지문을 활용하여 순간이동 또는 사망 복구 후 위치 재특정 및 분기를 지원합니다"
+    },
+    "GameCombatLoop": {
+      "display_name": "자동 전투 및 스킬 순환 (GameCombatLoop)",
+      "description": "HUD HP/Mana 및 적 감지(체력바 CV, YOLO ONNX, 하이브리드 융합)를 통해 자동 조준, 적 감지 시 스킬 시전, 물약 사용, 사용자 지정 ROI 및 실시간 디버그 오버레이를 지원",
+      "presets": {
+        "StandAndCast": "StandAndCast (제자리 연속 시전)",
+        "StutterStep": "StutterStep (무빙 어택/스터터 스텝)",
+        "Auto": "Auto (게임 프리셋 자동 상속)",
+        "ArpgDualOrb": "ArpgDualOrb (원형 오브 · 수직 채움)",
+        "HorizontalBar": "HorizontalBar (가로 상태 바 · 수평 채움)",
+        "Off": "Off (끄기)",
+        "Overlay": "Overlay (실시간 HUD/몬스터 ROI, 적 감지 박스 및 조준점)",
+        "ObserveOnly": "ObserveOnly (관찰 전용 · 키보드/마우스 입력 없음)",
+        "HealthBarRed": "HealthBarRed (빨간 체력바 감지 · 적 발견 시 시전 및 자동 조준)",
+        "HealthBarMulti": "HealthBarMulti (일반/정예/보스 다색 감지 · 정예/보스 우선)",
+        "YoloOnnx": "YoloOnnx (YOLO ONNX 모델 · 체력바 없는 적 인식, 라스트 에포크/PoE 적합)",
+        "Hybrid": "Hybrid (YOLO + 체력바 융합 · 권장, 모델 미존재 시 CV 자동 폴백)",
+        "DetectOnly": "DetectOnly (감지 및 박스 표시만, 모델 있으면 YOLO+CV 융합, 시전/조준 개입 없음)"
+      }
+    },
+    "GameLootPicker": {
+      "display_name": "드롭 아이템 자동 줍기 (GameLootPicker)",
+      "description": "루트 필터 강조 아이템 상자를 시각적으로 인식하여 하단 중앙을 자동 클릭하여 획득"
+    },
+    "GamePatrolLoop": {
+      "display_name": "고정 위상 순찰 (GamePatrolLoop)",
+      "description": "DuckDB 공간 메모리의 위상 노드 그래프를 따라 회전 불변 지문 보정으로 드리프트 없는 고정 경로 순찰 실행",
+      "presets": {
+        "LoopCycle": "LoopCycle (무한 순환)",
+        "Once": "Once (1회 순찰)",
+        "PingPong": "PingPong (왕복 순찰)"
+      }
+    }
+  }
+}

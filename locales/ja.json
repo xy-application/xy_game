@@ -1,0 +1,87 @@
+{
+  "name": "ゲーム自動化と視覚ナビゲーション (Game Automation & Navigation)",
+  "description": "2.5D/3Dゲーム視覚ナビゲーション、透視投影キャリブレーション、JPS知能経路探索、フロンティア霧探索、オプティカルフロー脱出およびKMBox / Makcuハードウェア擬似操作を提供",
+  "group": "ゲーム自動化",
+  "actions": {
+    "GameCalibrate": {
+      "display_name": "ゲームキャリブレーション (GameCalibrate)",
+      "description": "ミニマップROI、地表透視投影行列 (4点ホモグラフィ/3点アフィン)、プレイヤー中心マスクの設定と対話的較正",
+      "presets": {
+        "Auto": "Auto (ウィンドウタイトル自動認識)",
+        "ArpgLastEpoch": "ArpgLastEpoch (ラストエポック)",
+        "ArpgDiabloPoE": "ArpgDiabloPoE (ディアブロ / PoE)",
+        "Mmo2DTopDown": "Mmo2DTopDown (2D見下ろしMMO)",
+        "Mmo3DHeadingWASD": "Mmo3DHeadingWASD (3D WASD操作)",
+        "Custom": "Custom (手動設定)",
+        "2.5D_Isometric": "2.5D_Isometric (クォータービュー/等角投影)",
+        "2D_TopDown": "2D_TopDown (真上見下ろし/2D平面)",
+        "3D_HeadingWASD": "3D_HeadingWASD (自由視点WASD)",
+        "Custom_PointPairs": "Custom_PointPairs (手動対応点)",
+        "BezierClick": "BezierClick (ベジェ曲線マウスクリック)",
+        "HoldClick": "HoldClick (長押し移動)",
+        "HeadingWASD_3D": "HeadingWASD_3D (WASDキーボード移動)",
+        "KMBoxClick": "KMBoxClick (ハードウェアボックスクリック)",
+        "VirtualJoystick_Mobile": "VirtualJoystick_Mobile (仮想ジョイスティック)",
+        "PlayerFacing": "PlayerFacing (プレイヤー向きに追従回転)",
+        "FixedNorth": "FixedNorth (北固定・非回転)",
+        "DynamicYaw": "DynamicYaw (自由方位動的解算)"
+      }
+    },
+    "GameNavigateTo": {
+      "display_name": "目標ナビゲーション (GameNavigateTo)",
+      "description": "ミニマップを二値化して最適経路を計画し、目標地点に到着するまでキャラクター移動を制御"
+    },
+    "GameFrontierExplore": {
+      "display_name": "フロンティア探索巡回 (GameFrontierExplore)",
+      "description": "完全自動巡回とフォグ境界クラスタリングによる自律探索、オプティカルフロー脱出機構を内蔵"
+    },
+    "GameCoordMap": {
+      "display_name": "座標行列投影 (GameCoordMap)",
+      "description": "透視投影行列を使用してミニマップ/グリッド座標をビューポート絶対ピクセルまたは正規化座標へ変換"
+    },
+    "GameStuckGuard": {
+      "display_name": "オプティカルフロー スタック監視 (GameStuckGuard)",
+      "description": "希薄オプティカルフローにより画面変位量を監視し、スタック発生時に段階的脱出とコストマップ一時遮断を実行"
+    },
+    "GameHardwareInput": {
+      "display_name": "KMBox / Makcu ハードウェア入力 (GameHardwareInput)",
+      "description": "USBシリアル (KMBox B+ / Makcu) または高速UDP (KMBox Net) 経由でアンチチートをバイパスする物理ハードウェア入力制御"
+    },
+    "GameRelocalize": {
+      "display_name": "空間指紋グローバル再特定 (GameRelocalize)",
+      "description": "DuckDB空間メモリと回転不変極座標環状射影指紋を使用して、テレポートや死亡復活後のマップ位置特定と分岐を提供します"
+    },
+    "GameCombatLoop": {
+      "display_name": "自動戦闘・スキルループ (GameCombatLoop)",
+      "description": "HUDのHP/Manaと敵検出（頭上HPバーCV・YOLO ONNX・ハイブリッド融合）を監視し、索敵連動スキル発動・自動照準・ポーション使用・カスタムROI・ライブデバッグオーバーレイに対応",
+      "presets": {
+        "StandAndCast": "StandAndCast (固定連続詠唱)",
+        "StutterStep": "StutterStep (移動攻撃 hit&run)",
+        "Auto": "Auto (ゲームプリセット自動継承)",
+        "ArpgDualOrb": "ArpgDualOrb (円形オーブ・縦方向)",
+        "HorizontalBar": "HorizontalBar (横型ステータスバー)",
+        "Off": "Off (無効)",
+        "Overlay": "Overlay (HP/MP/敵ROI・敵検出枠・照準レティクル表示)",
+        "ObserveOnly": "ObserveOnly (観察専用・キー/マウス入力なしで認識検証)",
+        "HealthBarRed": "HealthBarRed (赤HPバー検出・敵発見時のみ詠唱＆自動照準)",
+        "HealthBarMulti": "HealthBarMulti (通常/エリート/ボス多色検出・強敵優先)",
+        "YoloOnnx": "YoloOnnx (YOLO ONNXモデル・HPバー不要、Last Epoch/PoE向け)",
+        "Hybrid": "Hybrid (YOLO＋多色HPバー融合・推奨、モデル未配置時はCVフォールバック)",
+        "DetectOnly": "DetectOnly (検出・枠表示のみ、YOLO+CV自動併用、詠唱/照準介入なし)"
+      }
+    },
+    "GameLootPicker": {
+      "display_name": "ドロップ自動拾い (GameLootPicker)",
+      "description": "ルートフィルターの強調テキストボックスを視覚認識し、底面中央を自動クリックして地面のドロップ品を収集"
+    },
+    "GamePatrolLoop": {
+      "display_name": "固定トポロジー巡回 (GamePatrolLoop)",
+      "description": "DuckDB空間メモリのトポロジーグラフと指紋により、位置ズレのない固定ルート自動巡回を実行",
+      "presets": {
+        "LoopCycle": "LoopCycle (周回ループ)",
+        "Once": "Once (1回のみ)",
+        "PingPong": "PingPong (往復巡回)"
+      }
+    }
+  }
+}

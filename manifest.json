@@ -1,0 +1,1336 @@
+{
+  "plugin_id": "xy_game",
+  "name": "游戏黑盒仿真与视觉导航 (Game Automation & Navigation)",
+  "version": "0.56.0",
+  "group": "Game",
+  "group_icon": "🎮",
+  "description": "提供 2.5D/3D 游戏视觉导航、透视投影标定、JPS 智能寻路、自主前沿迷雾巡检、光流防卡死脱困与 KMBox / Makcu 硬件级人机拟真交互",
+  "actions": [
+    {
+      "tag": "GameCalibrate",
+      "display_name": "游戏标定与上下文配置 (GameCalibrate)",
+      "icon": "📐",
+      "platforms": "All",
+      "description": "配置或交互式标定小地图 ROI、地表透视矩阵 (4点单应性/3点仿射) 及玩家中心消解掩模",
+      "keywords": ["game", "calibrate", "homography", "affine", "标定", "透视矩阵", "小地图", "单应性", "游戏"],
+      "fields": [
+        {
+          "name": "window_title",
+          "display_name": "目标游戏窗口标题",
+          "intrinsic_type": "String",
+          "group": "视口与小地图",
+          "default_type": "String",
+          "default_value": "",
+          "presets": [],
+          "field_toolbar_actions": [
+            {
+              "id": "spy_window",
+              "icon": "🎯",
+              "label": "",
+              "tooltip": "🎯 探测目标游戏窗口",
+              "enabled": true,
+              "window_policy": {
+                "hide_main_window": true,
+                "ignore_global_hide_setting": true
+              },
+              "execution": { "kind": "host_tool", "tool": "window_spy" }
+            }
+          ],
+          "description": "目标窗口标题模糊匹配，留空则使用当前活动窗口。可点击右侧靶心工具拖拽捕获"
+        },
+        {
+          "name": "calib_mode",
+          "display_name": "标定视角与几何模式",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameCalibMode",
+          "required": true,
+          "group": "核心模式",
+          "default_type": "Enum",
+          "default_value": "2.5D_Isometric",
+          "presets": ["2.5D_Isometric", "2D_TopDown", "3D_HeadingWASD", "Custom_PointPairs"],
+          "preset_items": [
+            { "id": "2.5D_Isometric", "display_title": "2.5D_Isometric (斜俯视/等距)" },
+            { "id": "2D_TopDown", "display_title": "2D_TopDown (正俯视/平面)" },
+            { "id": "3D_HeadingWASD", "display_title": "3D_HeadingWASD (自由视角/WASD)" },
+            { "id": "Custom_PointPairs", "display_title": "Custom_PointPairs (手动点对)" }
+          ],
+          "description": "2.5D_Isometric (斜俯视/等距) / 2D_TopDown (正俯视/平面) / 3D_HeadingWASD (自由视角/WASD) / 自定义点对"
+        },
+        {
+          "name": "move_mode",
+          "display_name": "移动执行驱动模式",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameMoveMode",
+          "required": true,
+          "group": "核心模式",
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "BezierClick", "HoldClick", "HeadingWASD_3D", "KMBoxClick", "VirtualJoystick_Mobile"],
+          "preset_items": [
+            { "id": "Auto", "display_title": "Auto (智能自动推导)" },
+            { "id": "BezierClick", "display_title": "BezierClick (拟真鼠标点地)" },
+            { "id": "HoldClick", "display_title": "HoldClick (长按鼠标走位)" },
+            { "id": "HeadingWASD_3D", "display_title": "HeadingWASD_3D (WASD键盘移动)" },
+            { "id": "KMBoxClick", "display_title": "KMBoxClick (硬件盒子点地)" },
+            { "id": "VirtualJoystick_Mobile", "display_title": "VirtualJoystick_Mobile (手游虚拟摇杆)" }
+          ],
+          "description": "Auto (智能自动推导) / BezierClick (拟真鼠标点地) / HoldClick (长按鼠标走位) / HeadingWASD_3D (WASD键盘移动) / KMBoxClick (硬件盒子点地) / VirtualJoystick_Mobile (手游虚拟摇杆)"
+        },
+        {
+          "name": "minimap_roi",
+          "display_name": "小地图区域 ROI [x, y, w, h]",
+          "intrinsic_type": "Rect",
+          "required": true,
+          "group": "视口与小地图",
+          "default_type": "Rect",
+          "default_value": "[0, 0, 200, 200]",
+          "presets": [],
+          "field_toolbar_actions": [
+            {
+              "id": "measure_length",
+              "icon": "📏",
+              "label": "",
+              "tooltip": "📏 手动框选小地图 ROI",
+              "enabled": true,
+              "window_policy": {
+                "hide_main_window": true,
+                "ignore_global_hide_setting": true,
+                "focus_target_window_fields": ["window_title", "game_window_title"]
+              },
+              "execution": {
+                "kind": "host_tool",
+                "tool": "measure_overlay",
+                "notify_backend_after": true
+              }
+            }
+          ],
+          "description": "小地图在游戏视口内的矩形区域 [x, y, w, h]。一键标定未识别到时，请点击右侧 📏 标尺工具手动拉框"
+        },
+        {
+          "name": "self_mask_radius",
+          "display_name": "中心自消解半径 (px)",
+          "intrinsic_type": "Integer",
+          "group": "视角与几何",
+          "default_type": "Number",
+          "default_value": "26",
+          "presets": ["12", "16", "24", "26", "32"],
+          "field_toolbar_actions": [
+            {
+              "id": "measure_length",
+              "icon": "📏",
+              "label": "",
+              "tooltip": "📏 测距光圈半径",
+              "enabled": true,
+              "window_policy": {
+                "hide_main_window": true,
+                "ignore_global_hide_setting": true,
+                "focus_target_window_fields": ["window_title", "game_window_title"]
+              },
+              "execution": {
+                "kind": "host_tool",
+                "tool": "measure_overlay"
+              }
+            }
+          ],
+          "description": "消除小地图中心玩家箭头/光圈的动态掩模半径。可点击右侧 📏 工具拉线测量角标半径"
+        },
+        {
+          "name": "carrot_radius_px",
+          "display_name": "近身预瞄半径 (px)",
+          "intrinsic_type": "Integer",
+          "group": "视角与几何",
+          "default_type": "Number",
+          "default_value": "140",
+          "presets": ["0", "90", "120", "140", "160", "180", "200"],
+          "description": "主屏幕围绕角色脚底的默认近身引导圆环半径（切换游戏预设会自动回填对应推荐值；填 0 使用分辨率自适应）"
+        },
+        {
+          "name": "minimap_rotation_mode",
+          "display_name": "小地图旋转模式",
+          "intrinsic_type": "Enum",
+          "enum_type": "MinimapRotationMode",
+          "group": "视角与几何",
+          "default_type": "Enum",
+          "default_value": "FixedNorth",
+          "presets": ["PlayerFacing", "FixedNorth", "DynamicYaw"],
+          "preset_items": [
+            { "id": "PlayerFacing", "display_title": "PlayerFacing (随角色/镜头旋转)" },
+            { "id": "FixedNorth", "display_title": "FixedNorth (固定北向)" },
+            { "id": "DynamicYaw", "display_title": "DynamicYaw (自由朝向)" }
+          ],
+          "description": "PlayerFacing (随角色/镜头旋转) / FixedNorth (固定北向不旋转) / DynamicYaw (自由朝向)"
+        },
+        {
+          "name": "heading_offset_deg",
+          "display_name": "航向旋转角偏差 (°)",
+          "intrinsic_type": "Real",
+          "group": "视角与几何",
+          "default_type": "Real",
+          "default_value": "0.0",
+          "presets": ["0.0", "-45.0", "45.0", "90.0", "180.0"],
+          "description": "小地图轴与实际移动方向夹角偏差，可由标定工具自动求解"
+        },
+        {
+          "name": "minimap_step_scale",
+          "display_name": "小地图步长尺度比",
+          "intrinsic_type": "Real",
+          "group": "高级算法微调",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "4.5",
+          "presets": ["2.0", "4.5", "8.0", "12.0"],
+          "description": "屏幕行走像素与小地图像素的步长比例尺"
+        },
+        {
+          "name": "obstacle_threshold",
+          "display_name": "障碍物识别亮度阈值 (0-255)",
+          "intrinsic_type": "Integer",
+          "group": "高级算法微调",
+          "is_advanced": true,
+          "default_type": "Number",
+          "default_value": "160",
+          "presets": ["140", "160", "180", "200"],
+          "description": "二值化障碍物亮暗界限，可通过顶部地表光度探测工具自动计算填入"
+        },
+        {
+          "name": "fog_threshold",
+          "display_name": "迷雾识别亮度阈值 (0-255)",
+          "intrinsic_type": "Integer",
+          "group": "高级算法微调",
+          "is_advanced": true,
+          "default_type": "Number",
+          "default_value": "20",
+          "presets": ["15", "20", "35"],
+          "description": "未探索战争迷雾的亮度阈值上限 (0-255)，低于该值视为未探索区域"
+        },
+        {
+          "name": "isometric_y_ratio",
+          "display_name": "等距视角 Y 轴压缩比",
+          "intrinsic_type": "Real",
+          "group": "高级算法微调",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.60",
+          "presets": ["0.55", "0.60", "0.85", "1.00"],
+          "description": "2.5D 等距斜俯视角下的垂直/水平屏幕映射压缩比（正俯视 2D 为 1.00，常见 ARPG 为 0.55~0.60）"
+        },
+        {
+          "name": "dash_key",
+          "display_name": "位移 / 冲刺按键",
+          "intrinsic_type": "String",
+          "group": "高级算法微调",
+          "is_advanced": true,
+          "default_type": "String",
+          "default_value": "Space",
+          "presets": ["Space", "Shift", "e"],
+          "description": "探索与脱困时触发快速位移/翻滚的按键名"
+        }
+      ],
+      "header_toolbar": [
+        {
+          "id": "apply_game_preset",
+          "label": "",
+          "icon": "🎮",
+          "tooltip": "🎮 套用游戏预设模板：点击展开下拉菜单，选择智能识别或主流游戏推荐参数",
+          "menu_items": [
+            {
+              "id": "auto",
+              "label": "智能识别（按窗口标题自动匹配）",
+              "icon": "⚡",
+              "description": "根据目标窗口标题自动推导最适合的游戏模型"
+            },
+            { "id": "", "label": "", "is_divider": true },
+            {
+              "id": "last_epoch",
+              "label": "最后纪元 (Last Epoch / 2.5D ARPG)",
+              "icon": "⚔️",
+              "description": "HoldClick · 固定北向 · 掩模=26 · Y=0.60 · R=140"
+            },
+            {
+              "id": "diablo_poe",
+              "label": "暗黑 4 / 流放之路 (Diablo / PoE)",
+              "icon": "🔥",
+              "description": "BezierClick · 固定北向 · 掩模=20 · Y=0.55 · R=200"
+            },
+            {
+              "id": "mmo_2d",
+              "label": "2D 正俯视 MMO (Top-Down)",
+              "icon": "🗺️",
+              "description": "BezierClick · 固定北向 · 掩模=14 · Y=1.00 · R=180"
+            },
+            {
+              "id": "mmo_3d",
+              "label": "3D 自由视角 WASD (魔兽 / 原神等)",
+              "icon": "🧭",
+              "description": "HeadingWASD_3D · 随角色旋转 · 掩模=16 · Y=0.85 · R=160"
+            },
+            { "id": "", "label": "", "is_divider": true },
+            {
+              "id": "reset_default",
+              "label": "恢复默认参数 (Auto)",
+              "icon": "↺",
+              "description": "Move=Auto · 2.5D 等距 · 掩模=26 · Y=0.60 · R=140"
+            }
+          ]
+        },
+        {
+          "id": "spy_window",
+          "label": "",
+          "icon": "🎯",
+          "tooltip": "🎯 探测目标游戏窗口",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true
+          },
+          "execution": { "kind": "host_tool", "tool": "window_spy" }
+        },
+        {
+          "id": "one_click_calibrate",
+          "label": "",
+          "icon": "⚡",
+          "tooltip": "⚡ 一键标定小地图与透视",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          }
+        },
+        {
+          "id": "measure_length",
+          "label": "",
+          "icon": "📏",
+          "tooltip": "📏 屏幕标尺与手动框选",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          },
+          "execution": {
+            "kind": "host_tool",
+            "tool": "measure_overlay",
+            "notify_backend_after": true
+          }
+        },
+        {
+          "id": "calibrate_motion_heading",
+          "label": "",
+          "icon": "📐",
+          "tooltip": "📐 试探行走测角与步长",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          }
+        },
+        {
+          "id": "probe_ground_luminance",
+          "label": "",
+          "icon": "🎨",
+          "tooltip": "🎨 探测地表光度校准阈值",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          }
+        }
+      ],
+      "output_type": "string"
+    },
+    {
+      "tag": "GameNavigateTo",
+      "display_name": "定向寻路导航 (GameNavigateTo)",
+      "icon": "🧭",
+      "platforms": "All",
+      "description": "二值化小地图并规划从当前坐标到目标点的最优路径，驱动角色移动直到抵达",
+      "keywords": ["navigate", "pathfinding", "jps", "astar", "寻路", "走位", "移动", "导航", "避障"],
+      "supported_action_modes": ["async_callback", "sync_callback"],
+      "default_action_mode": "async_callback",
+      "is_event_listener": true,
+      "fields": [
+        {
+          "name": "target_coord",
+          "display_name": "目标小地图坐标 [x, y]",
+          "intrinsic_type": "Point",
+          "required": true,
+          "group": "目标与寻路",
+          "default_type": "Point",
+          "default_value": "[100, 100]",
+          "presets": [],
+          "description": "终点目标坐标"
+        },
+        {
+          "name": "move_mode",
+          "display_name": "移动执行驱动模式",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameMoveMode",
+          "required": true,
+          "group": "移动驱动",
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "BezierClick", "KMBoxClick", "HeadingWASD_3D", "VirtualJoystick_Mobile"],
+          "description": "Auto (智能自动推导) / BezierClick (软件拟真点击) / KMBoxClick (硬件盒子点击) / HeadingWASD_3D (3D键盘朝向) / VirtualJoystick_Mobile (手游虚拟摇杆)"
+        },
+        {
+          "name": "carrot_radius_px",
+          "display_name": "近身预瞄半径 (px)",
+          "intrinsic_type": "Integer",
+          "group": "移动驱动",
+          "default_type": "Number",
+          "default_value": "0",
+          "presets": ["0", "90", "120", "140", "160", "180", "200"],
+          "description": "主屏幕围绕角色脚底的近身引导圆环半径（0 = 继承 GameCalibrate / 当前游戏预设默认值；正值则强制覆盖当前动作步距，越大单步迈得越远，过大会增加窄道蹭墙风险）"
+        },
+        {
+          "name": "arrival_radius",
+          "display_name": "抵达判定半径 (px)",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "目标与寻路",
+          "default_type": "Number",
+          "default_value": "6",
+          "presets": ["4", "6", "10", "15"],
+          "description": "距离目标点在此像素阈值内视为抵达"
+        },
+        {
+          "name": "timeout_ms",
+          "display_name": "最大移动超时 (ms)",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "超时与控速",
+          "default_type": "Number",
+          "default_value": "30000",
+          "presets": ["10000", "30000", "60000"],
+          "description": "单次寻路最大允许时间"
+        },
+        {
+          "name": "z_level_anchors",
+          "display_name": "分层路网坡道锚点 (Z-Level Anchors)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameZLevelAnchors",
+          "group": "多层网格坡道",
+          "is_advanced": true,
+          "default_type": "Json",
+          "default_value": "[]",
+          "presets": ["[]"],
+          "description": "2.5D/3D 多层地图垂直坡道/天桥过渡锚点列表 (JSON: [{ id, trigger_rect, from_layer, to_layer, is_bidirectional }])"
+        },
+        {
+          "name": "use_pilot_model",
+          "display_name": "仿生神经导航避障 (Neural Pilot)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameNeuralPilotMode",
+          "group": "AI 神经导航",
+          "is_advanced": true,
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "True", "False"],
+          "description": "Auto (存在模型时自动开启) / True (强制开启) / False (关闭)"
+        },
+        {
+          "name": "pilot_model_path",
+          "display_name": "自定义模型文件路径 (留空默认)",
+          "intrinsic_type": "Path",
+          "group": "AI 神经导航",
+          "is_advanced": true,
+          "visible_if": {
+            "field": "use_pilot_model",
+            "one_of": ["True", "Auto"]
+          },
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "自定义 .safetensors 模型文件路径或包含 pilot_model.safetensors 的目录（留空使用标准系统路径）",
+          "file_filters": [
+            {
+              "display_name": "Neural Pilot Model (*.safetensors)",
+              "extensions": ["safetensors"]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": ["*"]
+            }
+          ]
+        },
+        {
+          "name": "auto_lock_icon",
+          "display_name": "自动锁定高价值图标 (Auto Lock Icon)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameAutoLockIconMode",
+          "group": "智能巡航与锁定",
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "True", "False"],
+          "preset_items": [
+            { "id": "Auto", "display_title": "Auto (接近终点或途中自动锁定纠偏)" },
+            { "id": "True", "display_title": "True (开启锁定)" },
+            { "id": "False", "display_title": "False (关闭锁定)" }
+          ],
+          "description": "Auto (接近终点或途中自动锁定纠偏) / True (开启锁定) / False (关闭锁定)"
+        }
+      ],
+      "output_type": "Bool"
+    },
+
+    {
+      "tag": "GameFrontierExplore",
+      "display_name": "自主前沿巡检 (GameFrontierExplore)",
+      "icon": "🗺️",
+      "platforms": "All",
+      "description": "全自动无人值守前沿探索与黑盒巡检，自动聚类迷雾边界并决策推进，内置光流脱困",
+      "keywords": ["explore", "frontier", "fog", "迷雾", "探索", "自动巡检", "挂机", "前沿"],
+      "supported_action_modes": ["async_callback", "sync_callback"],
+      "default_action_mode": "async_callback",
+      "is_event_listener": true,
+      "fields": [
+        {
+          "name": "max_duration_sec",
+          "display_name": "最大巡检时长 (秒)",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "巡检规划",
+          "default_type": "Number",
+          "default_value": "300",
+          "presets": ["60", "300", "1800", "3600"],
+          "description": "达到此时间后自动终止巡检"
+        },
+        {
+          "name": "move_mode",
+          "display_name": "移动执行驱动模式",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameMoveMode",
+          "required": true,
+          "group": "移动驱动",
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "BezierClick", "KMBoxClick", "HeadingWASD_3D", "VirtualJoystick_Mobile"],
+          "description": "Auto (智能自动推导) / BezierClick (软件拟真点击) / KMBoxClick (硬件盒子点击) / HeadingWASD_3D (3D键盘朝向) / VirtualJoystick_Mobile (手游虚拟摇杆)"
+        },
+        {
+          "name": "carrot_radius_px",
+          "display_name": "近身预瞄半径 (px)",
+          "intrinsic_type": "Integer",
+          "group": "移动驱动",
+          "default_type": "Number",
+          "default_value": "0",
+          "presets": ["0", "90", "120", "140", "160", "180", "200"],
+          "description": "主屏幕围绕角色脚底的近身引导圆环半径（0 = 继承 GameCalibrate / 当前游戏预设默认值；正值则强制覆盖当前动作步距，越大单步迈得越远，过大会增加窄道蹭墙风险）"
+        },
+        {
+          "name": "inflation_radius",
+          "display_name": "障碍物膨胀半径 (px)",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "避障与代价地图",
+          "default_type": "Number",
+          "default_value": "2",
+          "presets": ["1", "2", "3", "4", "6"],
+          "description": "GVD 障碍物最小净空/膨胀半径 (px)。默认 2px 兼顾防蹭墙与《最后纪元》8~10px 极窄石缝不断路；填 0 回退游戏预设默认净空"
+        },
+        {
+          "name": "utility_weight",
+          "display_name": "探索收益面积权重 (λ)",
+          "intrinsic_type": "Real",
+          "required": true,
+          "group": "巡检规划",
+          "default_type": "Real",
+          "default_value": "1.5",
+          "presets": ["1.0", "1.5", "2.0"],
+          "description": "面积加权系数，越大越倾向于探索大片未知迷雾"
+        },
+        {
+          "name": "auto_recovery",
+          "display_name": "启用自愈脱困状态机",
+          "intrinsic_type": "Boolean",
+          "group": "自愈与脱困",
+          "default_type": "Boolean",
+          "default_value": "true",
+          "presets": ["true", "false"],
+          "description": "发生卡死时自动触发脱困动作与代价地图局部阻断"
+        },
+        {
+          "name": "heal_key",
+          "display_name": "地图切换/自愈按键 (空为禁用)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameHealKey",
+          "group": "自愈与脱困",
+          "default_type": "KeySequence",
+          "default_value": "Tab",
+          "presets": ["Tab", "m", "Esc", "None"],
+          "description": "遇到小地图遮挡时尝试触发地图切换解除遮挡的按键"
+        },
+        {
+          "name": "z_level_anchors",
+          "display_name": "分层路网坡道锚点 (Z-Level Anchors)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameZLevelAnchors",
+          "group": "多层网格坡道",
+          "is_advanced": true,
+          "default_type": "Json",
+          "default_value": "[]",
+          "presets": ["[]"],
+          "description": "2.5D/3D 多层地图垂直坡道/天桥过渡锚点列表 (JSON: [{ id, trigger_rect, from_layer, to_layer, is_bidirectional }])"
+        },
+        {
+          "name": "use_pilot_model",
+          "display_name": "仿生神经巡航辅助 (Neural Pilot)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameNeuralPilotMode",
+          "group": "AI 神经导航",
+          "is_advanced": true,
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "True", "False"],
+          "description": "Auto (存在模型时自动开启) / True (强制开启) / False (关闭)"
+        },
+        {
+          "name": "pilot_model_path",
+          "display_name": "自定义模型文件路径 (留空默认)",
+          "intrinsic_type": "Path",
+          "group": "AI 神经导航",
+          "is_advanced": true,
+          "visible_if": {
+            "field": "use_pilot_model",
+            "one_of": ["True", "Auto"]
+          },
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "自定义 .safetensors 模型文件路径或包含 pilot_model.safetensors 的目录（留空使用标准系统路径）",
+          "file_filters": [
+            {
+              "display_name": "Neural Pilot Model (*.safetensors)",
+              "extensions": ["safetensors"]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": ["*"]
+            }
+          ]
+        },
+        {
+          "name": "use_seg_model",
+          "display_name": "小地图 3 分类语义分割感知 (Semantic Seg)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameSegModelMode",
+          "group": "AI 神经导航",
+          "is_advanced": true,
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "True", "False"],
+          "description": "Auto (存在分割模型时自动启用，缺失安全降级经典 CV) / True (优先启用) / False (仅经典 CV)"
+        },
+        {
+          "name": "seg_model_path",
+          "display_name": "语义分割模型文件路径 (留空默认)",
+          "intrinsic_type": "Path",
+          "group": "AI 神经导航",
+          "is_advanced": true,
+          "visible_if": {
+            "field": "use_seg_model",
+            "one_of": ["True", "Auto"]
+          },
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "自定义 3 分类小地图语义分割 .safetensors 文件路径或包含 seg_model.safetensors 的目录（留空使用标准系统路径）",
+          "file_filters": [
+            {
+              "display_name": "Segmentation Model (*.safetensors)",
+              "extensions": ["safetensors"]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": ["*"]
+            }
+          ]
+        },
+        {
+          "name": "memory_persistence_mode",
+          "display_name": "全局已探索记忆模式 (DuckDB Memory)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameMemoryPersistenceMode",
+          "group": "全局记忆与防绕圈",
+          "is_advanced": true,
+          "default_type": "Enum",
+          "default_value": "ephemeral",
+          "presets": ["ephemeral", "persistent"],
+          "description": "ephemeral (单局独立记忆，适合随机秘境/Echo) / persistent (跨局持久复用，适合固定战役图)"
+        },
+        {
+          "name": "icon_target_priority",
+          "display_name": "目标锁定 Icon 优先级",
+          "intrinsic_type": "String",
+          "group": "智能巡航与锁定",
+          "default_type": "String",
+          "default_value": "EchoMonolith,Portal,EliteBoss",
+          "presets": ["EchoMonolith,Portal,EliteBoss", "Portal,EchoMonolith", "EliteBoss"],
+          "description": "侦测到小地图匹配图标时自动锁定并直奔目标；按逗号分隔优先级"
+        },
+        {
+          "name": "debug_overlay",
+          "display_name": "实时导航调试叠加层 (Debug Overlay)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameDebugOverlayMode",
+          "group": "可视化调试",
+          "default_type": "Enum",
+          "default_value": "Off",
+          "presets": ["Off", "Overlay", "ObserveOnly", "SidePanel"],
+          "preset_items": [
+            { "id": "Off", "display_title": "Off (关闭)" },
+            { "id": "Overlay", "display_title": "Overlay (Slint 透明叠层：绿区道路/红线骨架/蓝点前沿/黄圈点击)" },
+            { "id": "ObserveOnly", "display_title": "ObserveOnly (纯观察模式：不发键鼠操作，手动走动验证叠层)" },
+            { "id": "SidePanel", "display_title": "SidePanel (小地图外侧旁显画布)" }
+          ],
+          "description": "在 Slint 透明穿透窗口上实时绘制 4 层视觉叠层（绿区道路、红线骨架、蓝点前沿、黄圈近身点击），支持自动防截屏污染与纯观察验证模式"
+        }
+      ],
+      "output_type": "String"
+    },
+
+    {
+      "tag": "GameCoordMap",
+      "display_name": "坐标矩阵投射 (GameCoordMap)",
+      "icon": "🎯",
+      "platforms": "All",
+      "description": "利用透视矩阵将小地图/栅格点逆映射为视口绝对像素或归一化坐标",
+      "keywords": ["coord", "projection", "matrix", "坐标转换", "透视逆映射", "物理点击点"],
+      "fields": [
+        {
+          "name": "input_coord",
+          "display_name": "输入坐标 [u, v]",
+          "intrinsic_type": "Point",
+          "required": true,
+          "group": "输入与方向",
+          "default_type": "Point",
+          "default_value": "[0, 0]",
+          "presets": [],
+          "description": "源坐标点"
+        },
+        {
+          "name": "direction",
+          "display_name": "映射方向",
+          "intrinsic_type": "Enum",
+          "enum_type": "MapDirectionMapping",
+          "required": true,
+          "group": "输入与方向",
+          "default_type": "Enum",
+          "default_value": "MinimapToScreen",
+          "presets": ["MinimapToScreen", "GroundToScreen", "ScreenToNormalized"],
+          "description": "转换几何方向"
+        }
+      ],
+      "output_type": "String"
+    },
+    {
+      "tag": "GameStuckGuard",
+      "display_name": "光流卡死监测与脱困 (GameStuckGuard)",
+      "icon": "🛡️",
+      "platforms": "All",
+      "description": "基于稀疏光流检测游戏画面位移量，发生卡死时触发分级脱困与局部代价地图阻断",
+      "keywords": ["stuck", "optical_flow", "recovery", "脱困", "卡死检测", "防卡模", "熔断"],
+      "fields": [
+        {
+          "name": "stuck_threshold_ms",
+          "display_name": "卡死判定阈值 (ms)",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "卡死判定",
+          "default_type": "Number",
+          "default_value": "1500",
+          "presets": ["1000", "1500", "2000"],
+          "description": "连续发出移动指令但画面位移接近0的判定时长"
+        },
+        {
+          "name": "retreat_duration_ms",
+          "display_name": "后退撤收时长 (ms)",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "脱困走位",
+          "default_type": "Number",
+          "default_value": "800",
+          "presets": ["500", "800", "1200"],
+          "description": "反向后退走位的时间"
+        },
+        {
+          "name": "dash_key",
+          "display_name": "脱困位移技能键位",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameDashKey",
+          "required": true,
+          "group": "脱困走位",
+          "default_type": "KeySequence",
+          "default_value": "Space",
+          "presets": ["Space", "Shift", "Q", "E"],
+          "description": "触发闪避/跳跃/位移技能按键"
+        },
+        {
+          "name": "penalty_radius",
+          "display_name": "阻断惩罚半径 (px)",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "代价阻断",
+          "default_type": "Number",
+          "default_value": "8",
+          "presets": ["5", "8", "12"],
+          "description": "在代价地图临时注入高阻抗障碍物的半径"
+        }
+      ],
+      "output_type": "String"
+    },
+    {
+      "tag": "GameHardwareInput",
+      "display_name": "KMBox / Makcu 硬件外设控制 (GameHardwareInput)",
+      "icon": "🕹️",
+      "platforms": "All",
+      "description": "通过 USB 串口 (KMBox B+ / Makcu) 或高速 UDP (KMBox Net) 物理硬件级绕过反作弊键鼠模拟",
+      "keywords": ["kmbox", "makcu", "hardware", "serial", "udp", "物理盒子", "硬件键鼠", "反作弊"],
+      "fields": [
+        {
+          "name": "device_type",
+          "display_name": "外设通信协议",
+          "intrinsic_type": "Enum",
+          "enum_type": "HardwareDeviceType",
+          "required": true,
+          "group": "硬件协议",
+          "default_type": "Enum",
+          "default_value": "KmboxNetUdp",
+          "presets": ["KmboxNetUdp", "KmboxBPlusSerial", "MakcuSerial"],
+          "description": "KmboxNetUdp (UDP网络) / KmboxBPlusSerial (KMBox串口) / MakcuSerial (Makcu串口)"
+        },
+        {
+          "name": "endpoint",
+          "display_name": "通信端点 (COM号 或 IP:Port)",
+          "intrinsic_type": "String",
+          "required": true,
+          "group": "硬件协议",
+          "default_type": "String",
+          "default_value": "192.168.2.188:1234",
+          "presets": ["192.168.2.188:1234", "COM3", "COM4"],
+          "description": "串口端口名或 UDP 远端地址"
+        },
+        {
+          "name": "command",
+          "display_name": "执行指令类型",
+          "intrinsic_type": "Enum",
+          "enum_type": "HardwareControlCommand",
+          "required": true,
+          "group": "控制指令",
+          "default_type": "Enum",
+          "default_value": "move",
+          "presets": ["move", "click", "keydown", "keyup"],
+          "description": "控制动作指令"
+        },
+        {
+          "name": "params",
+          "display_name": "指令参数",
+          "intrinsic_type": "String",
+          "group": "控制指令",
+          "default_type": "String",
+          "default_value": "100, 200",
+          "presets": [],
+          "description": "位移 dx, dy 或按键扫描码等"
+        }
+      ],
+      "output_type": "String"
+    },
+    {
+      "tag": "GameRelocalize",
+      "display_name": "空间指纹全局重定位 (GameRelocalize)",
+      "icon": "🧭",
+      "platforms": "All",
+      "description": "利用 DuckDB 空间记忆库与旋转不变性极坐标环谐投影指纹，解决传送/黑屏/复活/换图后的机器人绑架问题，输出直观地图别名供 Switch 分流",
+      "keywords": ["relocalize", "fingerprint", "map", "duckdb", "重定位", "指纹", "小地图", "拓扑", "分流"],
+      "fields": [
+        {
+          "name": "window_title",
+          "display_name": "目标游戏窗口标题",
+          "intrinsic_type": "String",
+          "group": "视口与小地图",
+          "default_type": "String",
+          "default_value": "",
+          "presets": [],
+          "field_toolbar_actions": [
+            {
+              "id": "spy_window",
+              "icon": "🎯",
+              "label": "",
+              "tooltip": "🎯 窗口探测：按住或点击靶心拖动捕获目标游戏窗口，自动填写窗口标题",
+              "enabled": true,
+              "window_policy": { "hide_main_window": true },
+              "execution": { "kind": "host_tool", "tool": "window_spy" }
+            }
+          ],
+          "description": "目标窗口标题模糊匹配，留空则自动继承上下文 game_window_title"
+        },
+        {
+          "name": "minimap_roi",
+          "display_name": "小地图区域 ROI [x, y, w, h]",
+          "intrinsic_type": "Rect",
+          "required": true,
+          "group": "视口与小地图",
+          "default_type": "Rect",
+          "default_value": "[0, 0, 200, 200]",
+          "presets": [],
+          "field_toolbar_actions": [
+            {
+              "id": "measure_roi",
+              "icon": "📐",
+              "label": "",
+              "tooltip": "📐 测量工具：在游戏画面上拉框直接测量并填入小地图区域 ROI",
+              "enabled": true,
+              "window_policy": {
+                "hide_main_window": true,
+                "focus_target_window_fields": ["window_title", "game_window_title"]
+              },
+              "execution": { "kind": "host_tool", "tool": "measure_overlay" }
+            }
+          ],
+          "description": "小地图屏幕区域，默认使用上游 GameCalibrate 传递的上下文 ROI"
+        },
+        {
+          "name": "self_mask_radius",
+          "display_name": "自身消除半径 (px)",
+          "intrinsic_type": "Real",
+          "group": "视角与几何",
+          "default_type": "Real",
+          "default_value": "15",
+          "presets": ["12", "15", "20"],
+          "field_toolbar_actions": [
+            {
+              "id": "measure_distance",
+              "icon": "📏",
+              "label": "",
+              "tooltip": "📏 标尺测量：在小地图中心拉动测距箭头测量自身箭头或图标半径",
+              "enabled": true,
+              "window_policy": {
+                "hide_main_window": true,
+                "focus_target_window_fields": ["window_title", "game_window_title"]
+              },
+              "execution": { "kind": "host_tool", "tool": "measure_overlay" }
+            }
+          ],
+          "description": "消解小地图中心玩家箭头/光圈的半径，确保指纹不受自身朝向干扰"
+        },
+        {
+          "name": "confidence_threshold",
+          "display_name": "重定位置信度阈值",
+          "intrinsic_type": "Real",
+          "required": true,
+          "group": "匹配门槛",
+          "default_type": "Real",
+          "default_value": "0.75",
+          "presets": ["0.70", "0.75", "0.85"],
+          "description": "匹配相似度门限 (0.0 ~ 1.0)，高于此值才确认为有效命中"
+        },
+        {
+          "name": "map_id_filter",
+          "display_name": "指定地图范围过滤",
+          "intrinsic_type": "String",
+          "group": "匹配门槛",
+          "default_type": "String",
+          "default_value": "",
+          "presets": ["map_1", "map_2"],
+          "description": "限制在特定地图内检索；留空则在全局所有地图记忆库中搜索"
+        },
+        {
+          "name": "map_name_mapping",
+          "display_name": "地图别名映射 (JSON 或 key=val)",
+          "intrinsic_type": "String",
+          "group": "输出映射",
+          "default_type": "String",
+          "default_value": "map_1 = 主城\nmap_2 = 地下城",
+          "presets": ["map_1 = 主城\nmap_2 = 地下城", "{\"map_1\": \"主城\", \"map_2\": \"副本\"}"],
+          "description": "将机器 map_id 映射为人性化中文名称，方便下游 Switch 条件节点直观跳转"
+        },
+        {
+          "name": "output_var",
+          "display_name": "输出变量名",
+          "intrinsic_type": "String",
+          "required": true,
+          "group": "输出映射",
+          "default_type": "String",
+          "default_value": "current_map",
+          "presets": ["current_map", "detected_map"],
+          "description": "将识别出的地图名称写入该上下文变量供后续节点使用"
+        }
+      ],
+      "output_type": "String"
+    },
+    {
+      "tag": "GameCombatLoop",
+      "display_name": "自动战斗与施法循环 (GameCombatLoop)",
+      "icon": "⚔️",
+      "platforms": "All",
+      "description": "监控 HUD 血量/能量状态与视野内敌方怪物（支持头顶血条 CV、YOLO ONNX 模型及混合融合），支持智能锁敌自瞄、有怪才放技能、自动喝药、自定义血蓝/怪物区 ROI 及多图层实时调试叠层",
+      "keywords": ["game", "combat", "skills", "potion", "hud", "enemy", "monster", "yolo", "onnx", "lastepoch", "roi", "overlay", "战斗", "施法", "喝药", "血量", "怪物检测", "自瞄", "调试叠层"],
+      "header_toolbar": [
+        {
+          "id": "pick_hp_roi",
+          "label": "",
+          "icon": "🩸",
+          "tooltip": "🩸 框选血条 ROI：在游戏画面上拉框选取血量球/血条区域并写入 hp_roi（支持自动跨分辨率适配）",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          },
+          "execution": {
+            "kind": "host_tool",
+            "tool": "measure_overlay",
+            "slot_bindings": {
+              "rect": "hp_roi"
+            },
+            "notify_backend_after": false
+          }
+        },
+        {
+          "id": "pick_mana_roi",
+          "label": "",
+          "icon": "💧",
+          "tooltip": "💧 框选蓝条 ROI：在游戏画面上拉框选取蓝量球/能量条区域并写入 mana_roi（支持自动跨分辨率适配）",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          },
+          "execution": {
+            "kind": "host_tool",
+            "tool": "measure_overlay",
+            "slot_bindings": {
+              "rect": "mana_roi"
+            },
+            "notify_backend_after": false
+          }
+        },
+        {
+          "id": "pick_monster_roi",
+          "label": "",
+          "icon": "👾",
+          "tooltip": "👾 框选怪物区 ROI：在游戏画面上拉框选取怪物检测视野区域并写入 monster_roi（自动排除血蓝条与小地图）",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          },
+          "execution": {
+            "kind": "host_tool",
+            "tool": "measure_overlay",
+            "slot_bindings": {
+              "rect": "monster_roi"
+            },
+            "notify_backend_after": false
+          }
+        }
+      ],
+      "fields": [
+        {
+          "name": "heal_hp_threshold",
+          "display_name": "自动喝药血量百分比 (%)",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "健康与药水",
+          "default_type": "Number",
+          "default_value": "50",
+          "presets": ["30", "50", "70"],
+          "description": "当 HP 百分比低于此阈值时自动按按键触发喝药"
+        },
+        {
+          "name": "potion_key",
+          "display_name": "药水按键",
+          "intrinsic_type": "String",
+          "required": true,
+          "group": "健康与药水",
+          "default_type": "String",
+          "default_value": "1",
+          "presets": ["1", "2", "Q"],
+          "description": "触发喝药的键盘热键"
+        },
+        {
+          "name": "skill_keys",
+          "display_name": "技能热键组合 (逗号分隔)",
+          "intrinsic_type": "String",
+          "required": true,
+          "group": "战斗与施法",
+          "default_type": "String",
+          "default_value": "Q, W, E, R",
+          "presets": ["Q, W, E, R", "1, 2, 3, 4", "Q, W, E, R, Space"],
+          "description": "循环释放的技能热键序列，例如 Q, W, E, R"
+        },
+        {
+          "name": "skill_cd_ms",
+          "display_name": "技能释放 CD 间隔 (ms)",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "战斗与施法",
+          "default_type": "Number",
+          "default_value": "800",
+          "presets": ["300", "500", "800", "1200"],
+          "description": "技能序列轮询释放的时间间隔"
+        },
+        {
+          "name": "combat_style",
+          "display_name": "战术模式",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameCombatStyle",
+          "required": true,
+          "group": "战斗与施法",
+          "default_type": "Enum",
+          "default_value": "StandAndCast",
+          "presets": ["StandAndCast", "StutterStep"],
+          "preset_items": [
+            { "id": "StandAndCast", "display_title": "StandAndCast (站立连续施法)" },
+            { "id": "StutterStep", "display_title": "StutterStep (走打结合)" }
+          ],
+          "description": "StandAndCast (站立连续施法) / StutterStep (走打结合)"
+        },
+        {
+          "name": "duration_sec",
+          "display_name": "战斗循环维持时长 (秒)",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "运行控制",
+          "default_type": "Number",
+          "default_value": "10",
+          "presets": ["5", "10", "30", "60"],
+          "description": "单次战斗循环运行维持的时长"
+        },
+        {
+          "name": "hp_roi",
+          "display_name": "血条/血球区域 ROI [x, y, w, h]",
+          "intrinsic_type": "Rect",
+          "group": "HUD 感知区域",
+          "default_type": "Rect",
+          "default_value": "[0, 0, 0, 0]",
+          "presets": ["[0, 0, 0, 0]"],
+          "description": "血量球/血条在游戏视口内的区域 [x, y, w, h] 或归一化比例 [0..1]；[0, 0, 0, 0] 自动继承当前游戏预设，也可点击顶部「框选血条 ROI」直接拉框"
+        },
+        {
+          "name": "mana_roi",
+          "display_name": "蓝条/能量球区域 ROI [x, y, w, h]",
+          "intrinsic_type": "Rect",
+          "group": "HUD 感知区域",
+          "default_type": "Rect",
+          "default_value": "[0, 0, 0, 0]",
+          "presets": ["[0, 0, 0, 0]"],
+          "description": "蓝量球/能量条在游戏视口内的区域 [x, y, w, h] 或归一化比例 [0..1]；[0, 0, 0, 0] 自动继承当前游戏预设，也可点击顶部「框选蓝条 ROI」直接拉框"
+        },
+        {
+          "name": "hud_layout",
+          "display_name": "HUD 血蓝条形态",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameHudLayout",
+          "group": "HUD 感知区域",
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "ArpgDualOrb", "HorizontalBar"],
+          "preset_items": [
+            { "id": "Auto", "display_title": "Auto (自动继承当前游戏预设)" },
+            { "id": "ArpgDualOrb", "display_title": "ArpgDualOrb (ARPG 圆形血蓝球 · 垂直填充)" },
+            { "id": "HorizontalBar", "display_title": "HorizontalBar (横向血蓝条 · 水平填充)" }
+          ],
+          "description": "Auto (跟随当前游戏预设) / ArpgDualOrb (圆形血蓝球垂直扫描) / HorizontalBar (横向长条水平扫描)"
+        },
+        {
+          "name": "monster_roi",
+          "display_name": "怪物检测视野区域 ROI [x, y, w, h]",
+          "intrinsic_type": "Rect",
+          "group": "怪物感知与自瞄",
+          "default_type": "Rect",
+          "default_value": "[0, 0, 0, 0]",
+          "presets": ["[0, 0, 0, 0]"],
+          "description": "怪物识别的扫描视野区域 [x, y, w, h] 或归一化比例 [0..1]；[0, 0, 0, 0] 默认扫描中央安全战斗区 [0.12, 0.10, 0.76, 0.68]，也可点击顶部「框选怪物区 ROI」直接拉框"
+        },
+        {
+          "name": "enemy_detection_mode",
+          "display_name": "敌方怪物识别模式",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameEnemyDetectionMode",
+          "group": "怪物感知与自瞄",
+          "default_type": "Enum",
+          "default_value": "Off",
+          "presets": ["Off", "HealthBarRed", "HealthBarMulti", "YoloOnnx", "Hybrid", "DetectOnly"],
+          "preset_items": [
+            { "id": "Off", "display_title": "Off (关闭怪物检测，按固定节拍盲打)" },
+            { "id": "HealthBarRed", "display_title": "HealthBarRed (红血条 CV · 有怪才放技能并自瞄)" },
+            { "id": "HealthBarMulti", "display_title": "HealthBarMulti (多色血条 CV · 普通/精英/Boss 优先)" },
+            { "id": "YoloOnnx", "display_title": "YoloOnnx (YOLO ONNX 模型 · 无需血条，适配最后纪元/PoE)" },
+            { "id": "Hybrid", "display_title": "Hybrid (YOLO 模型 + 多色血条融合 · 推荐，无模型自动降级 CV)" },
+            { "id": "DetectOnly", "display_title": "DetectOnly (仅检测标框与瞄准点，有模型自动融合 YOLO+CV，不抢鼠标)" }
+          ],
+          "description": "启用后在 monster_roi 内实时检测敌方怪物（支持头顶血条 CV、YOLO ONNX 目标检测或双引擎融合），自动排除血蓝球/小地图与玩家自身，支持有怪才施法、Boss/精英优先与躯干自瞄"
+        },
+        {
+          "name": "enemy_model_path",
+          "display_name": "怪物检测 YOLO 模型路径 (.onnx，留空默认)",
+          "intrinsic_type": "Path",
+          "group": "怪物感知与自瞄",
+          "visible_if": {
+            "field": "enemy_detection_mode",
+            "one_of": ["YoloOnnx", "Hybrid", "DetectOnly"]
+          },
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "自定义 YOLOv8 / YOLO11 导出的 .onnx 模型文件路径或目录（留空默认加载 <Documents>/Xy/models/enemy_detection/enemy_yolo.onnx）",
+          "file_filters": [
+            {
+              "display_name": "YOLO ONNX Model (*.onnx)",
+              "extensions": ["onnx"]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": ["*"]
+            }
+          ]
+        },
+        {
+          "name": "enemy_conf_threshold",
+          "display_name": "YOLO 怪物置信度阈值 (0.05 ~ 0.95)",
+          "intrinsic_type": "Real",
+          "group": "怪物感知与自瞄",
+          "visible_if": {
+            "field": "enemy_detection_mode",
+            "one_of": ["YoloOnnx", "Hybrid", "DetectOnly"]
+          },
+          "default_type": "Real",
+          "default_value": "0.35",
+          "presets": ["0.25", "0.35", "0.50"],
+          "description": "YOLO 目标检测置信度门槛 (0.05 ~ 0.95)；调低提升满血/远距小怪召回率，调高减少特效误报"
+        },
+        {
+          "name": "debug_overlay",
+          "display_name": "实时战斗调试叠加层 (Debug Overlay)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameDebugOverlayMode",
+          "group": "可视化调试",
+          "default_type": "Enum",
+          "default_value": "Off",
+          "presets": ["Off", "Overlay", "ObserveOnly"],
+          "preset_items": [
+            { "id": "Off", "display_title": "Off (关闭)" },
+            { "id": "Overlay", "display_title": "Overlay (Slint 透明叠层：血蓝/怪物区 ROI、怪血条框、瞄准准星)" },
+            { "id": "ObserveOnly", "display_title": "ObserveOnly (纯观察模式：零键鼠输入，实时验证血蓝与怪物检测)" }
+          ],
+          "description": "在 Slint 透明穿透窗口上实时叠加血条/蓝条/中心过场/怪物区 ROI 框、敌方血条分类框、主目标躯干准星与走打预览，支持与导航叠层多图层同时显示"
+        }
+      ],
+      "output_type": "Object"
+    },
+    {
+      "tag": "GameLootPicker",
+      "display_name": "掉落物品拾取 (GameLootPicker)",
+      "icon": "💎",
+      "platforms": "All",
+      "description": "黑盒识别装备过滤器高亮文本框，计算底边中心物理像素自动点击拾取地面掉落物",
+      "keywords": ["game", "loot", "filter", "pickup", "装备", "拾取", "过滤器", "掉落"],
+      "fields": [
+        {
+          "name": "filter_colors",
+          "display_name": "过滤器高亮颜色",
+          "intrinsic_type": "String",
+          "required": true,
+          "group": "掉落与过滤",
+          "default_type": "String",
+          "default_value": "Red,Purple,Gold,Pink",
+          "presets": ["Red,Purple,Gold,Pink", "Gold,Purple"],
+          "description": "识别并点击的装备高亮颜色框类型"
+        },
+        {
+          "name": "max_loot_count",
+          "display_name": "单次最大拾取数量",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "掉落与过滤",
+          "default_type": "Number",
+          "default_value": "5",
+          "presets": ["3", "5", "10"],
+          "description": "单次扫描拾取点击的最大掉落数量"
+        },
+        {
+          "name": "pickup_mode",
+          "display_name": "拾取点击驱动模式",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameMoveMode",
+          "required": true,
+          "group": "点击驱动",
+          "default_type": "Enum",
+          "default_value": "BezierClick",
+          "presets": ["BezierClick", "KMBoxClick"],
+          "description": "BezierClick (软件拟真点击) / KMBoxClick (硬件盒子点击)"
+        },
+        {
+          "name": "search_roi",
+          "display_name": "视口搜索 ROI [x, y, w, h]",
+          "intrinsic_type": "Rect",
+          "group": "搜寻区域",
+          "default_type": "Rect",
+          "default_value": "[0, 0, 0, 0]",
+          "presets": ["[0, 0, 0, 0]"],
+          "description": "[0, 0, 0, 0] 自动使用中央 80% 主视口区域"
+        }
+      ],
+      "output_type": "Object"
+    },
+    {
+      "tag": "GamePatrolLoop",
+      "display_name": "固定拓扑巡航 (GamePatrolLoop)",
+      "icon": "🔄",
+      "platforms": "All",
+      "description": "基于 DuckDB 空间记忆图与极坐标环谐指纹，按拓扑 Waypoint 序列自动循环巡逻，实现无偏移巡航",
+      "keywords": ["game", "patrol", "topological", "graph", "duckdb", "巡逻", "拓扑图", "固定路线"],
+      "fields": [
+        {
+          "name": "map_id",
+          "display_name": "DuckDB 空间地图 ID",
+          "intrinsic_type": "String",
+          "required": true,
+          "group": "地图与数据库",
+          "default_type": "String",
+          "default_value": "map_1",
+          "presets": ["map_1", "map_2"],
+          "description": "对应 DuckDB 空间记忆库中的地图 ID"
+        },
+        {
+          "name": "patrol_mode",
+          "display_name": "巡逻循环模式",
+          "intrinsic_type": "Enum",
+          "enum_type": "GamePatrolMode",
+          "required": true,
+          "group": "巡逻控制",
+          "default_type": "Enum",
+          "default_value": "LoopCycle",
+          "presets": ["LoopCycle", "Once", "PingPong"],
+          "preset_items": [
+            { "id": "LoopCycle", "display_title": "LoopCycle (首尾闭环循环)" },
+            { "id": "Once", "display_title": "Once (单次巡航)" },
+            { "id": "PingPong", "display_title": "PingPong (往复折返)" }
+          ],
+          "description": "LoopCycle (首尾闭环循环) / Once (单次巡航) / PingPong (往复折返)"
+        },
+        {
+          "name": "arrival_radius",
+          "display_name": "航点抵达半径 (px)",
+          "intrinsic_type": "Integer",
+          "required": true,
+          "group": "巡逻控制",
+          "default_type": "Number",
+          "default_value": "6",
+          "presets": ["4", "6", "10"],
+          "description": "抵达航点的像素阈值"
+        },
+        {
+          "name": "auto_relocalize",
+          "display_name": "启用指纹重定位校准",
+          "intrinsic_type": "Boolean",
+          "group": "重定位校准",
+          "default_type": "Boolean",
+          "default_value": "true",
+          "presets": ["true", "false"],
+          "description": "巡航航点处自动校验指纹，防止累积位移偏差"
+        }
+      ],
+      "output_type": "Object"
+    }
+  ]
+}
+
