@@ -53,21 +53,285 @@
     },
     "GameCombatLoop": {
       "display_name": "自动战斗与施法循环 (GameCombatLoop)",
-      "description": "监控 HUD 血量/能量状态与视野内敌方怪物（支持头顶血条 CV、YOLO ONNX 模型及混合融合），支持智能锁敌自瞄、有怪才放技能、自动喝药、自定义血蓝/怪物区 ROI 及多图层实时调试叠层",
+      "description": "专注视野内敌方怪物识别（支持头顶血条 CV、YOLO ONNX 模型及混合融合）、智能锁敌自瞄、技能轮播、走打拉扯与实时调试叠层（血蓝检测已解耦至 GameHudStatus）",
       "presets": {
         "StandAndCast": "StandAndCast (站立连续施法)",
         "StutterStep": "StutterStep (走打结合)",
-        "Auto": "Auto (自动继承当前游戏预设)",
-        "ArpgDualOrb": "ArpgDualOrb (ARPG 圆形血蓝球 · 垂直填充)",
-        "HorizontalBar": "HorizontalBar (横向血蓝条 · 水平填充)",
         "Off": "Off (关闭)",
-        "Overlay": "Overlay (Slint 透明叠层：血蓝/怪物区 ROI、怪血条框、瞄准准星)",
-        "ObserveOnly": "ObserveOnly (纯观察模式：零键鼠输入，实时验证血蓝与怪物检测)",
+        "Overlay": "Overlay (Slint 透明叠层：怪物区 ROI、怪血条框、瞄准准星)",
+        "ObserveOnly": "ObserveOnly (纯观察模式：零键鼠输入，实时验证怪物检测)",
         "HealthBarRed": "HealthBarRed (红血条 CV · 有怪才放技能并自瞄)",
         "HealthBarMulti": "HealthBarMulti (多色血条 CV · 普通/精英/Boss 优先)",
         "YoloOnnx": "YoloOnnx (YOLO ONNX 模型 · 无需血条，适配最后纪元/PoE)",
         "Hybrid": "Hybrid (YOLO 模型 + 多色血条融合 · 推荐，无模型自动降级 CV)",
         "DetectOnly": "DetectOnly (仅检测标框与瞄准点，有模型自动融合 YOLO+CV，不抢鼠标)"
+      }
+    },
+    "GameHudStatus": {
+      "display_name": "游戏血蓝状态检测 (GameHudStatus)",
+      "description": "工业级纯视觉 HUD 血量/魔力/护盾感知与后台非阻塞守护（内置高频后台轮询与 AsyncCallback/SyncCallback 回调，不阻塞战斗/寻路主流程；抗高光圆球扫描、PoE2 青色外弧护盾、静态锚点防遮挡与中值滤波）",
+      "callback_events": {
+        "OnTriggerOrDeath": {
+          "display_name": "OnTriggerOrDeath (触发自动动作或检测到死亡时 · 推荐)",
+          "description": "当内置触发动作生效或检测到角色死亡边沿时回调子流程"
+        },
+        "OnStateChange": {
+          "display_name": "OnStateChange (触发/死亡/门禁或药瓶状态变化/血蓝波动≥5%)",
+          "description": "当触发动作、死亡、门禁/药瓶状态翻转或血/蓝/盾波动达到 5% 时回调子流程"
+        },
+        "EveryTick": {
+          "display_name": "EveryTick (每次后台轮询都回调子节点)",
+          "description": "每次后台轮询采样完成后均回调子流程"
+        }
+      },
+      "header_toolbar": {
+        "spy_window": {
+          "tooltip": "探测目标游戏窗口（自动提取并填写 window_title）"
+        },
+        "pick_hp_roi": {
+          "tooltip": "框选血球/血条 ROI（写入 hp_roi，PoE2 建议连同右侧青色护盾弧一起框选）"
+        },
+        "pick_mana_roi": {
+          "tooltip": "框选蓝球/蓝条 ROI（写入 mana_roi）"
+        },
+        "pick_es_roi": {
+          "tooltip": "框选独立护盾 ROI（写入 es_roi，仅 es_detect_mode = StandaloneRoi 时生效）"
+        },
+        "pick_hp_flask_roi": {
+          "tooltip": "框选血瓶槽位 ROI（可选，用于检测 hp_flask_ready）"
+        },
+        "pick_mana_flask_roi": {
+          "tooltip": "框选蓝瓶槽位 ROI（可选，用于检测 mana_flask_ready）"
+        },
+        "reset_hud_anchor": {
+          "tooltip": "重置 HUD 锚点指纹（清空已锁定框体特征，下帧自动重锁）"
+        }
+      },
+      "presets": {
+        "Auto": "Auto (跟随游戏预设)",
+        "PoE2DualOrb": "PoE2DualOrb (双球 + 外弧青盾)",
+        "ArpgDualOrb": "ArpgDualOrb (双球 + 球内紫盾)",
+        "HorizontalBar": "HorizontalBar (横向血蓝条)",
+        "Background": "Background (后台非阻塞守护 · 默认，不阻塞战斗/寻路)",
+        "SingleShot": "SingleShot (单次快照采样 · 不启动后台守护)",
+        "OnTriggerOrDeath": "OnTriggerOrDeath (触发自动动作或检测到死亡时 · 推荐)",
+        "OnStateChange": "OnStateChange (触发/死亡/门禁或药瓶状态变化/血蓝波动≥5%)",
+        "EveryTick": "EveryTick (每次后台轮询都回调子节点)",
+        "Software": "Software (软件键盘输入)",
+        "Hardware": "Hardware (仅 KMBox / Makcu 硬件，不降级软件)",
+        "Off": "Off (关闭)",
+        "Overlay": "Overlay (实时透明叠层)",
+        "HpOuterArc": "HpOuterArc (血球外围青色护盾弧 · PoE2/CI)",
+        "HpOverlay": "HpOverlay (血球内部护盾/结界覆层 · PoE1/最后纪元)",
+        "ManaOuterArc": "ManaOuterArc (蓝球外围护盾弧 · 扩展保留)",
+        "ManaOverlay": "ManaOverlay (蓝球内部护盾覆层 · PoE1 异能魔力)",
+        "StandaloneRoi": "StandaloneRoi (独立护盾 ROI 区域)",
+        "Hp": "Hp (生命值为主生存池)",
+        "Es": "Es (护盾为主生存池 · CI 纯盾)",
+        "HpAndEs": "HpAndEs (血量 + 护盾复合有效生存)",
+        "Mana": "Mana (魔力为主生存池 · MoM 心灵升华)"
+      },
+      "fields": {
+        "window_title": {
+          "display_name": "目标游戏窗口标题 (留空继承标定)",
+          "group": "视口与 HUD 区域",
+          "description": "可选覆盖目标游戏窗口标题；留空自动继承 GameCalibrate 会话窗口",
+          "field_toolbar_actions": {
+            "spy_window": {
+              "tooltip": "探测目标游戏窗口"
+            }
+          }
+        },
+        "hp_roi": {
+          "display_name": "血球/血条区域 ROI [x, y, w, h]",
+          "group": "视口与 HUD 区域",
+          "description": "血量球/血条在游戏视口内的区域 [x, y, w, h] 或归一化比例 [0..1]；[0, 0, 0, 0] 自动继承当前游戏预设，也可点击顶部 🩸 按钮直接拉框"
+        },
+        "mana_roi": {
+          "display_name": "蓝球/蓝条区域 ROI [x, y, w, h]",
+          "group": "视口与 HUD 区域",
+          "description": "魔力球/能量条区域 [x, y, w, h] 或归一化比例 [0..1]；[0, 0, 0, 0] 自动继承当前游戏预设，也可点击顶部 💧 按钮直接拉框"
+        },
+        "es_roi": {
+          "display_name": "独立护盾区域 ROI [x, y, w, h]",
+          "group": "视口与 HUD 区域",
+          "description": "当 es_detect_mode = StandaloneRoi 时生效的独立护盾区域 [x, y, w, h]，可点击顶部 🛡️ 按钮拉框"
+        },
+        "hud_layout": {
+          "display_name": "HUD 血蓝形态",
+          "group": "视口与 HUD 区域",
+          "description": "Auto (继承当前游戏预设) / PoE2DualOrb (PoE2 抗高光双球 + 右侧青色 ES 护盾弧) / ArpgDualOrb (通用 ARPG 双球) / HorizontalBar (横向血蓝条)",
+          "presets": {
+            "Auto": "Auto (跟随游戏预设)",
+            "PoE2DualOrb": "PoE2DualOrb (双球 + 外弧青盾)",
+            "ArpgDualOrb": "ArpgDualOrb (双球 + 球内紫盾)",
+            "HorizontalBar": "HorizontalBar (横向血蓝条)"
+          }
+        },
+        "detect_hp": {
+          "display_name": "启用血量检测 (HP)",
+          "group": "检测通道配置",
+          "description": "默认 true；CI 1血纯护盾流派可设为 false 跳过红球扫描与低血触发"
+        },
+        "detect_mana": {
+          "display_name": "启用魔力检测 (Mana)",
+          "group": "检测通道配置",
+          "description": "默认 true；血魔法 / 无蓝流派可设为 false 跳过 mana_roi 截图与低蓝判断"
+        },
+        "es_detect_mode": {
+          "display_name": "护盾检测模式 (ES / Ward)",
+          "group": "检测通道配置",
+          "description": "控制是否检测护盾以及护盾渲染位置",
+          "presets": {
+            "Auto": "Auto (跟随 HUD 形态默认)",
+            "Off": "Off (关闭护盾检测 · 纯血/纯护甲流派)",
+            "HpOuterArc": "HpOuterArc (血球外围青色护盾弧 · PoE2/CI)",
+            "HpOverlay": "HpOverlay (血球内部护盾/结界覆层 · PoE1/最后纪元)",
+            "ManaOuterArc": "ManaOuterArc (蓝球外围护盾弧 · 扩展保留)",
+            "ManaOverlay": "ManaOverlay (蓝球内部护盾覆层 · PoE1 异能魔力)",
+            "StandaloneRoi": "StandaloneRoi (独立护盾 ROI 区域)"
+          }
+        },
+        "primary_vital": {
+          "display_name": "主生存池判定 (vital_percent / 死亡与急降)",
+          "group": "检测通道配置",
+          "description": "决定归一化 vital_percent、死亡前置判定与突发骤降快通的主资源池",
+          "presets": {
+            "Auto": "Auto (自动：启HP用HP，禁HP启ES切为ES)",
+            "Hp": "Hp (生命值为主生存池)",
+            "Es": "Es (护盾为主生存池 · CI 纯盾)",
+            "HpAndEs": "HpAndEs (血量 + 护盾复合有效生存)",
+            "Mana": "Mana (魔力为主生存池 · MoM 心灵升华)"
+          }
+        },
+        "monitor_mode": {
+          "display_name": "运行监控模式",
+          "group": "运行控制",
+          "description": "Background 后台非阻塞守护；SingleShot 单次采样后直接结束",
+          "presets": {
+            "Background": "Background (后台非阻塞守护 · 默认，不阻塞战斗/寻路)",
+            "SingleShot": "SingleShot (单次快照采样 · 不启动后台守护)"
+          }
+        },
+        "poll_interval_ms": {
+          "display_name": "后台轮询间隔 (ms)",
+          "group": "运行控制",
+          "description": "后台守护线程抓帧与评估的时间间隔（毫秒，范围 16 ~ 60000，默认 40ms 即 25Hz 高频响应）"
+        },
+        "duration_sec": {
+          "display_name": "守护维持时长 (秒，0=持续直至停止)",
+          "group": "运行控制",
+          "description": "后台守护运行的总时长上限（秒）：0 表示持续运行直至流程停止或被替换"
+        },
+        "require_foreground": {
+          "display_name": "仅游戏前台生效 (切屏防误触)",
+          "group": "工业级防误触与滤波",
+          "description": "开启后，当游戏窗口不在前台（如 Alt+Tab 切屏）时直接返回 hud_valid=false，杜绝切屏误按药水"
+        },
+        "enable_anchor_guard": {
+          "display_name": "启用 HUD 锚点防遮挡门禁",
+          "group": "工业级防误触与滤波",
+          "description": "自动锁定血球外框/雕像静态结构指纹并计算 NCC 相似度，打开菜单/背包时自动输出 hud_valid=false"
+        },
+        "anchor_threshold": {
+          "display_name": "HUD 锚点相似度阈值 (0.20 ~ 0.95)",
+          "group": "工业级防误触与滤波",
+          "description": "HUD 静态边框锚点 NCC 相似度门限，低于此值视为 HUD 被遮挡或处于非战斗界面"
+        },
+        "smoothing_window": {
+          "display_name": "时序中值滤波窗口 (帧数 1 ~ 7)",
+          "group": "工业级防误触与滤波",
+          "description": "跨调用滚动中值滤波帧数（默认 3 帧抗单帧技能闪光毛刺；填 1 关闭平滑）"
+        },
+        "enable_auto_trigger": {
+          "display_name": "启用内置低血/低魔触发 (按键或子流程)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "默认 false 为纯感知节点；开启后支持为血/蓝/护盾分别配置按键或 subflow:子流程名"
+        },
+        "hp_threshold": {
+          "display_name": "低血触发阈值 (%)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "当 hp_percent 低于此百分比时触发 hp_trigger"
+        },
+        "hp_trigger": {
+          "display_name": "低血触发动作 (按键如 1，或 subflow:子流程名)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "留空禁用；填按键（如 1 / Q / Ctrl+1）直接按键，填 subflow:子流程名则调起对应子流程"
+        },
+        "hp_cooldown_ms": {
+          "display_name": "血量触发独立冷却 (ms)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "血量通道非阻塞冷却时间（毫秒），不影响蓝量与护盾通道检测"
+        },
+        "mana_threshold": {
+          "display_name": "低魔触发阈值 (%)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "当 mana_percent 低于此百分比时触发 mana_trigger"
+        },
+        "mana_trigger": {
+          "display_name": "低魔触发动作 (按键如 2，或 subflow:子流程名)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "留空禁用；填按键（如 2）或 subflow:子流程名"
+        },
+        "mana_cooldown_ms": {
+          "display_name": "魔力触发独立冷却 (ms)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "魔力通道非阻塞冷却时间（毫秒）"
+        },
+        "es_threshold": {
+          "display_name": "低护盾触发阈值 (%)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "当 es_percent 低于此百分比时触发 es_trigger"
+        },
+        "es_trigger": {
+          "display_name": "低护盾触发动作 (按键如 Space，或 subflow:子流程名)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "留空禁用；填按键（如 Space）或 subflow:子流程名"
+        },
+        "es_cooldown_ms": {
+          "display_name": "护盾触发独立冷却 (ms)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "护盾通道非阻塞冷却时间（毫秒）"
+        },
+        "emergency_hp_threshold": {
+          "display_name": "紧急低血快通阈值 (%)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "当血量低于此紧急阈值或骤降速度 >= 60%/s 时，血量冷却自动缩短至 emergency_cooldown_ms"
+        },
+        "emergency_cooldown_ms": {
+          "display_name": "紧急低血短冷却 (ms)",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "紧急低血 / 突发骤降时的血药最小重试间隔（毫秒）"
+        },
+        "input_driver": {
+          "display_name": "按键触发驱动模式",
+          "group": "自动触发 (按键 / 子流程)",
+          "description": "直接按键触发时使用的底层输入驱动模式",
+          "presets": {
+            "Auto": "Auto (已连 KMBox 走硬件，否则软件)",
+            "Software": "Software (软件键盘输入)",
+            "Hardware": "Hardware (仅 KMBox / Makcu 硬件，不降级软件)"
+          }
+        },
+        "hp_flask_roi": {
+          "display_name": "血瓶槽位 ROI [x, y, w, h] (可选)",
+          "group": "药瓶充能监测 (可选)",
+          "description": "可选框选血瓶图标槽位，自动检测瓶内红色液体输出 hp_flask_ready；保持 [0, 0, 0, 0] 不检测"
+        },
+        "mana_flask_roi": {
+          "display_name": "蓝瓶槽位 ROI [x, y, w, h] (可选)",
+          "group": "药瓶充能监测 (可选)",
+          "description": "可选框选蓝瓶图标槽位，自动检测瓶内蓝色液体输出 mana_flask_ready；保持 [0, 0, 0, 0] 不检测"
+        },
+        "debug_overlay": {
+          "display_name": "实时 HUD 调试叠加层 (Debug Overlay)",
+          "group": "可视化调试",
+          "description": "在透明穿透叠层实时可视化血/蓝 ROI 对齐情况与实时百分比读数（零键鼠操作）",
+          "presets": {
+            "Off": "Off (关闭)",
+            "Overlay": "Overlay (实时透明叠层：显示血蓝 ROI 框与实时液面读数)"
+          }
+        }
       }
     },
     "GameLootPicker": {

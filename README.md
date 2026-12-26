@@ -1,6 +1,6 @@
 # 🎮 官方游戏黑盒仿真与视觉导航套件 (Game Automation & Navigation Suite)
 
-[![Plugin Version](https://img.shields.io/badge/version-0.56.0-blue.svg)](manifest.json)
+[![Plugin Version](https://img.shields.io/badge/version-0.57.0-blue.svg)](manifest.json)
 [![Group](https://img.shields.io/badge/group-Game-red.svg)](#)
 [![Platform](https://img.shields.io/badge/platform-All-green.svg)](#)
 [![License](https://img.shields.io/badge/license-Freeware-brightgreen.svg)](#)
@@ -31,8 +31,10 @@
   - 原生支持 KMBox B+ 串口、KMBox Net UDP 高速网络硬件盒子与 Makcu ESP32-S3 串口外设，以纯物理 USB HID 设备形态注入真实键鼠信号，天然免疫各大反作弊系统驱动层拦截。
 - **空间指纹全局重定位 ([`GameRelocalize`](docs/GameRelocalize.md))**：
   - 纯视觉提取旋转不变性空间特征矩阵，在内置 DuckDB 空间记忆网中模糊检索匹配，解算当前地图 ID、拓扑节点与物理坐标。
+- **游戏血蓝状态检测 ([`GameHudStatus`](docs/GameHudStatus.md))**：
+  - 工业级纯视觉 HUD 感知引擎（`StatusHudDetector`），支持 PoE2 避高光圆球液面扫描、青色外弧护盾 (ES) 极坐标采样、静态框体锚点防遮挡门禁、前台切屏保护、时序中值滤波与药瓶充能检测，返回强类型 `xy.GameHudStatus` 供流程自由编排自动喝药与应急按键。
 - **自动战斗与施法循环 ([`GameCombatLoop`](docs/GameCombatLoop.md))**：
-  - 实时感知角色血蓝 HUD 状态，自动触发喝药救急，支持定时技能轮播与拟人化走刀走位（`StutterStep`）。
+  - 专注视野内敌方怪物识别（头顶血条 CV / YOLO ONNX / 混合融合）、智能锁敌自瞄、定时技能轮播与拟人化走刀走位（`StutterStep`），已与 HUD 血蓝检测彻底解耦。
 - **掉落物品高亮拾取 ([`GameLootPicker`](docs/GameLootPicker.md))**：
   - 识别物品过滤器高亮彩色矩形框，提取连通域质心，配合拟真贝塞尔或 KMBox 硬件点击快速拾取宝物。
 - **固定拓扑巡航 ([`GamePatrolLoop`](docs/GamePatrolLoop.md))**：
@@ -60,7 +62,8 @@
 | `GameStuckGuard` | 光流卡死监测与脱困 | 通用 | 基于稀疏光流检测游戏画面位移量，发生卡死时触发分级脱困与局部代价地图阻断 | `string` | [查看文档](docs/GameStuckGuard.md) |
 | `GameHardwareInput` | KMBox / Makcu 硬件外设控制 | 通用物理外设 | 通过 USB 串口 (KMBox B+ / Makcu) 或高速 UDP (KMBox Net) 物理硬件级绕过反作弊键鼠模拟 | `string` | [查看文档](docs/GameHardwareInput.md) |
 | `GameRelocalize` | 空间指纹全局重定位 | 通用 2.5D / 3D | 提取小地图旋转不变性指纹，在 DuckDB 空间记忆库中快速检索比对定位 | `string` | [查看文档](docs/GameRelocalize.md) |
-| `GameCombatLoop` | 自动战斗与施法循环 | ARPG / MMORPG | 实时检测血蓝 HUD、阈值自动喝药、技能轮播释放与走刀走位拉扯 | `GameCombatResult` | [查看文档](docs/GameCombatLoop.md) |
+| `GameCombatLoop` | 自动战斗与施法循环 | ARPG / MMORPG | 敌方怪物识别（血条 CV / YOLO ONNX / 混合融合）、锁敌自瞄、技能轮播与走刀拉扯 | `GameCombatResult` | [查看文档](docs/GameCombatLoop.md) |
+| `GameHudStatus` | 游戏血蓝状态检测 | PoE2 / ARPG / MMO | 工业级纯视觉血/蓝/护盾(ES)/锚点防遮挡/中值滤波与药瓶充能检测 | `GameHudStatus` | [查看文档](docs/GameHudStatus.md) |
 | `GameLootPicker` | 掉落物品拾取 | ARPG / 刷宝 | 解析物品过滤器高亮文本框颜色，提取连通域底边中心并自动拟真点击拾取 | `GameLootResult` | [查看文档](docs/GameLootPicker.md) |
 | `GamePatrolLoop` | 固定拓扑巡航 | 通用巡逻 | 加载 DuckDB 拓扑路线图，支持 LoopCycle / PingPong 无缝死循环与零漂移巡航 | `GamePatrolResult` | [查看文档](docs/GamePatrolLoop.md) |
 

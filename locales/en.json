@@ -53,21 +53,285 @@
     },
     "GameCombatLoop": {
       "display_name": "Automated Combat Loop (GameCombatLoop)",
-      "description": "Monitors HUD HP/Mana and visible enemies (health-bar CV, YOLO ONNX, or Hybrid fusion) with smart target gating, torso auto-aim, potion triggers, custom ROIs, and live debug overlay",
+      "description": "Focused enemy detection (health-bar CV, YOLO ONNX, or Hybrid fusion), smart target gating, torso auto-aim, skill rotation, stutter-stepping, and live combat overlay (HUD vitals decoupled to GameHudStatus)",
       "presets": {
         "StandAndCast": "StandAndCast (Stand & Cast)",
         "StutterStep": "StutterStep (Stutter Step)",
-        "Auto": "Auto (Inherit Active Game Profile)",
-        "ArpgDualOrb": "ArpgDualOrb (Vertical Circular Orbs)",
-        "HorizontalBar": "HorizontalBar (Horizontal Status Bars)",
         "Off": "Off (Disabled)",
-        "Overlay": "Overlay (Live HP/Mana/Monster ROIs, Enemy Boxes & Aim Reticle)",
+        "Overlay": "Overlay (Live Monster ROI, Enemy Boxes & Aim Reticle)",
         "ObserveOnly": "ObserveOnly (Passive Visual Check, Zero Keyboard/Mouse Input)",
         "HealthBarRed": "HealthBarRed (Red Enemy Bars · Cast Only on Sight & Auto-Aim)",
         "HealthBarMulti": "HealthBarMulti (Normal/Elite/Boss Bars · Prioritize Elites/Bosses)",
         "YoloOnnx": "YoloOnnx (YOLO ONNX Model · Works Without Health Bars, Ideal for Last Epoch / PoE)",
         "Hybrid": "Hybrid (YOLO + Health-Bar Fusion · Recommended, Falls Back to CV if Model Missing)",
         "DetectOnly": "DetectOnly (Detect & Highlight Only, Uses YOLO+CV When Available, No Aim Override)"
+      }
+    },
+    "GameHudStatus": {
+      "display_name": "Game HUD Vital Status (GameHudStatus)",
+      "description": "Industrial-grade pure visual HUD perception & non-blocking background daemon (built-in high-frequency polling with AsyncCallback/SyncCallback events that run alongside GameCombatLoop without blocking; HSV anti-highlight orb scanner, PoE2 cyan outer-arc ES, static bezel NCC occlusion guard & temporal median filter)",
+      "callback_events": {
+        "OnTriggerOrDeath": {
+          "display_name": "OnTriggerOrDeath (On Auto-Trigger or Death Edge · Recommended)",
+          "description": "Invoke child subflow when a built-in auto-trigger fires or a character death edge is detected"
+        },
+        "OnStateChange": {
+          "display_name": "OnStateChange (On Trigger, Death, Guard/Flask Flip, or >=5% Vital Delta)",
+          "description": "Invoke child subflow on trigger, death, occlusion guard or flask readiness change, or >=5% HP/Mana/ES change"
+        },
+        "EveryTick": {
+          "display_name": "EveryTick (Invoke Child Callback on Every Poll Tick)",
+          "description": "Invoke child subflow after every background polling sample"
+        }
+      },
+      "header_toolbar": {
+        "spy_window": {
+          "tooltip": "Spy target game window (auto-fills window_title)"
+        },
+        "pick_hp_roi": {
+          "tooltip": "Pick HP orb/bar ROI (writes hp_roi; for PoE2 include the right cyan ES arc)"
+        },
+        "pick_mana_roi": {
+          "tooltip": "Pick Mana orb/bar ROI (writes mana_roi)"
+        },
+        "pick_es_roi": {
+          "tooltip": "Pick standalone ES ROI (writes es_roi; used only when es_detect_mode = StandaloneRoi)"
+        },
+        "pick_hp_flask_roi": {
+          "tooltip": "Pick HP flask slot ROI (optional, detects hp_flask_ready)"
+        },
+        "pick_mana_flask_roi": {
+          "tooltip": "Pick Mana flask slot ROI (optional, detects mana_flask_ready)"
+        },
+        "reset_hud_anchor": {
+          "tooltip": "Reset HUD anchor fingerprint (clears locked bezel template to re-lock on next frame)"
+        }
+      },
+      "presets": {
+        "Auto": "Auto (Follow Game Profile)",
+        "PoE2DualOrb": "PoE2DualOrb (Orbs + Outer Cyan ES)",
+        "ArpgDualOrb": "ArpgDualOrb (Orbs + Inner Purple Ward)",
+        "HorizontalBar": "HorizontalBar (Horizontal Bars)",
+        "Background": "Background (Non-Blocking Daemon · Default, Runs Alongside Combat/Explore)",
+        "SingleShot": "SingleShot (Single Snapshot Sample · No Background Daemon)",
+        "OnTriggerOrDeath": "OnTriggerOrDeath (On Auto-Trigger or Death Edge · Recommended)",
+        "OnStateChange": "OnStateChange (On Trigger, Death, Guard/Flask Flip, or >=5% Vital Delta)",
+        "EveryTick": "EveryTick (Invoke Child Callback on Every Poll Tick)",
+        "Software": "Software (OS Keyboard Input)",
+        "Hardware": "Hardware (Strict KMBox / Makcu HID Only)",
+        "Off": "Off (Disabled)",
+        "Overlay": "Overlay (Live HUD Overlay)",
+        "HpOuterArc": "HpOuterArc (Life Orb Outer Cyan ES Arc · PoE2/CI)",
+        "HpOverlay": "HpOverlay (Life Orb Inner ES/Ward Overlay · PoE1/Last Epoch)",
+        "ManaOuterArc": "ManaOuterArc (Mana Orb Outer ES Arc · Reserved)",
+        "ManaOverlay": "ManaOverlay (Mana Orb Inner ES Overlay · PoE1 EB)",
+        "StandaloneRoi": "StandaloneRoi (Dedicated ES ROI)",
+        "Hp": "Hp (Health Primary Pool)",
+        "Es": "Es (Energy Shield Primary Pool · CI)",
+        "HpAndEs": "HpAndEs (Combined HP + ES Pool)",
+        "Mana": "Mana (Mana Primary Pool · MoM)"
+      },
+      "fields": {
+        "window_title": {
+          "display_name": "Target Game Window Title (Empty = Inherit Calibration)",
+          "group": "Viewport & HUD Regions",
+          "description": "Optional override for target game window title; leave empty to inherit GameCalibrate session window",
+          "field_toolbar_actions": {
+            "spy_window": {
+              "tooltip": "Spy target game window"
+            }
+          }
+        },
+        "hp_roi": {
+          "display_name": "HP Orb/Bar ROI [x, y, w, h]",
+          "group": "Viewport & HUD Regions",
+          "description": "HP orb/bar rectangle [x, y, w, h] or normalized [0..1]; [0, 0, 0, 0] inherits the active game profile"
+        },
+        "mana_roi": {
+          "display_name": "Mana Orb/Bar ROI [x, y, w, h]",
+          "group": "Viewport & HUD Regions",
+          "description": "Mana orb/bar rectangle [x, y, w, h] or normalized [0..1]; [0, 0, 0, 0] inherits the active game profile"
+        },
+        "es_roi": {
+          "display_name": "Standalone ES ROI [x, y, w, h]",
+          "group": "Viewport & HUD Regions",
+          "description": "Dedicated energy shield rectangle [x, y, w, h] used when es_detect_mode = StandaloneRoi"
+        },
+        "hud_layout": {
+          "display_name": "HUD Layout",
+          "group": "Viewport & HUD Regions",
+          "description": "Visual HUD geometry layout for HP, Mana, and Shield sampling",
+          "presets": {
+            "Auto": "Auto (Follow Game Profile)",
+            "PoE2DualOrb": "PoE2DualOrb (Dual Orbs + Outer Cyan ES Arc)",
+            "ArpgDualOrb": "ArpgDualOrb (Dual Orbs + Inner Purple Ward)",
+            "HorizontalBar": "HorizontalBar (Horizontal HP/Mana Bars)"
+          }
+        },
+        "detect_hp": {
+          "display_name": "Enable HP Detection (HP)",
+          "group": "Detection Channels",
+          "description": "Default true; set false for 1-HP CI shield builds to skip red orb scanning"
+        },
+        "detect_mana": {
+          "display_name": "Enable Mana Detection (Mana)",
+          "group": "Detection Channels",
+          "description": "Default true; set false for Blood Magic or mana-less builds to skip mana_roi capture"
+        },
+        "es_detect_mode": {
+          "display_name": "Shield Detection Mode (ES / Ward)",
+          "group": "Detection Channels",
+          "description": "Controls whether and where Energy Shield / Ward is sampled",
+          "presets": {
+            "Auto": "Auto (Follow HUD Layout Default)",
+            "Off": "Off (Disable Shield Detection · Pure HP/Armor)",
+            "HpOuterArc": "HpOuterArc (Life Orb Outer Cyan ES Arc · PoE2/CI)",
+            "HpOverlay": "HpOverlay (Life Orb Inner ES/Ward Overlay · PoE1/Last Epoch)",
+            "ManaOuterArc": "ManaOuterArc (Mana Orb Outer ES Arc · Reserved)",
+            "ManaOverlay": "ManaOverlay (Mana Orb Inner ES Overlay · PoE1 EB)",
+            "StandaloneRoi": "StandaloneRoi (Dedicated ES ROI Region)"
+          }
+        },
+        "primary_vital": {
+          "display_name": "Primary Vital Pool (vital_percent / Death & Drop)",
+          "group": "Detection Channels",
+          "description": "Selects the primary survival pool for normalized vital_percent, death detection, and sudden-drop bypass",
+          "presets": {
+            "Auto": "Auto (HP if enabled; switches to ES if HP disabled & ES enabled)",
+            "Hp": "Hp (Health Primary Pool)",
+            "Es": "Es (Energy Shield Primary Pool · CI)",
+            "HpAndEs": "HpAndEs (Combined HP + ES Pool)",
+            "Mana": "Mana (Mana Primary Pool · MoM)"
+          }
+        },
+        "monitor_mode": {
+          "display_name": "Monitor Execution Mode",
+          "group": "Runtime Control",
+          "description": "Background spawns a non-blocking daemon thread; SingleShot samples once and finishes",
+          "presets": {
+            "Background": "Background (Non-Blocking Daemon · Default, Runs Alongside Combat/Explore)",
+            "SingleShot": "SingleShot (Single Snapshot Sample · No Background Daemon)"
+          }
+        },
+        "poll_interval_ms": {
+          "display_name": "Background Poll Interval (ms)",
+          "group": "Runtime Control",
+          "description": "Background daemon sampling interval in milliseconds (16 ~ 60000, default 40ms = 25Hz)"
+        },
+        "duration_sec": {
+          "display_name": "Daemon Duration (sec, 0 = Until Stopped)",
+          "group": "Runtime Control",
+          "description": "Maximum background daemon runtime in seconds (0 runs until workflow stops or replaced)"
+        },
+        "require_foreground": {
+          "display_name": "Require Game Foreground (Anti-Alt-Tab)",
+          "group": "Occlusion Guard & Filtering",
+          "description": "Returns hud_valid=false when the game window is not foreground to prevent accidental flask presses"
+        },
+        "enable_anchor_guard": {
+          "display_name": "Enable HUD Anchor Occlusion Guard",
+          "group": "Occlusion Guard & Filtering",
+          "description": "Locks static HUD bezel fingerprint via NCC similarity to suppress false readings when menus/inventory open"
+        },
+        "anchor_threshold": {
+          "display_name": "HUD Anchor NCC Threshold (0.20 ~ 0.95)",
+          "group": "Occlusion Guard & Filtering",
+          "description": "Minimum NCC similarity for static bezel anchor; below this marks HUD occluded (hud_valid=false)"
+        },
+        "smoothing_window": {
+          "display_name": "Temporal Median Filter Window (1 ~ 7 Frames)",
+          "group": "Occlusion Guard & Filtering",
+          "description": "Rolling median window in frames (default 3 rejects single-frame flashes; 1 disables smoothing)"
+        },
+        "enable_auto_trigger": {
+          "display_name": "Enable Built-In Low HP/Mana Trigger (Key or Subflow)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Default false (pure sensor); enable to bind hotkeys or subflow:<name> with per-channel cooldowns"
+        },
+        "hp_threshold": {
+          "display_name": "Low HP Trigger Threshold (%)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Fires hp_trigger when hp_percent drops below this percentage"
+        },
+        "hp_trigger": {
+          "display_name": "Low HP Action (Key e.g. 1, or subflow:<name>)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Leave empty to disable; specify a key (1 / Q / Ctrl+1) or subflow:<name>"
+        },
+        "hp_cooldown_ms": {
+          "display_name": "HP Trigger Cooldown (ms)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Independent non-blocking cooldown for the HP channel in milliseconds"
+        },
+        "mana_threshold": {
+          "display_name": "Low Mana Trigger Threshold (%)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Fires mana_trigger when mana_percent drops below this percentage"
+        },
+        "mana_trigger": {
+          "display_name": "Low Mana Action (Key e.g. 2, or subflow:<name>)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Leave empty to disable; specify a key (e.g. 2) or subflow:<name>"
+        },
+        "mana_cooldown_ms": {
+          "display_name": "Mana Trigger Cooldown (ms)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Independent non-blocking cooldown for the Mana channel in milliseconds"
+        },
+        "es_threshold": {
+          "display_name": "Low ES Trigger Threshold (%)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Fires es_trigger when es_percent drops below this percentage"
+        },
+        "es_trigger": {
+          "display_name": "Low ES Action (Key e.g. Space, or subflow:<name>)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Leave empty to disable; specify a key (e.g. Space) or subflow:<name>"
+        },
+        "es_cooldown_ms": {
+          "display_name": "ES Trigger Cooldown (ms)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Independent non-blocking cooldown for the ES channel in milliseconds"
+        },
+        "emergency_hp_threshold": {
+          "display_name": "Emergency Low HP Fast-Track Threshold (%)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Shortens HP cooldown to emergency_cooldown_ms when HP is below this threshold or drops >= 60%/s"
+        },
+        "emergency_cooldown_ms": {
+          "display_name": "Emergency Low HP Short Cooldown (ms)",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Minimum retry interval in milliseconds during emergency low HP or rapid damage spike"
+        },
+        "input_driver": {
+          "display_name": "Key Trigger Input Driver",
+          "group": "Auto Trigger (Key / Subflow)",
+          "description": "Underlying keyboard input driver used for direct key triggers",
+          "presets": {
+            "Auto": "Auto (Use KMBox Hardware if Connected, Else Software)",
+            "Software": "Software (OS Software Keyboard Input)",
+            "Hardware": "Hardware (Strict KMBox / Makcu Hardware Only, No Software Fallback)"
+          }
+        },
+        "hp_flask_roi": {
+          "display_name": "HP Flask Slot ROI [x, y, w, h] (Optional)",
+          "group": "Flask Charge Detection (Optional)",
+          "description": "Optional HP flask icon rectangle to detect hp_flask_ready; keep [0, 0, 0, 0] to disable"
+        },
+        "mana_flask_roi": {
+          "display_name": "Mana Flask Slot ROI [x, y, w, h] (Optional)",
+          "group": "Flask Charge Detection (Optional)",
+          "description": "Optional Mana flask icon rectangle to detect mana_flask_ready; keep [0, 0, 0, 0] to disable"
+        },
+        "debug_overlay": {
+          "display_name": "Live HUD Debug Overlay",
+          "group": "Visual Debugging",
+          "description": "Renders transparent click-through overlay visualizing HP/Mana ROIs and live percentage readouts",
+          "presets": {
+            "Off": "Off (Disabled)",
+            "Overlay": "Overlay (Live Transparent Overlay: HP/Mana ROI Boxes & Live Readouts)"
+          }
+        }
       }
     },
     "GameLootPicker": {

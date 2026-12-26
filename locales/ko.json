@@ -53,21 +53,285 @@
     },
     "GameCombatLoop": {
       "display_name": "자동 전투 및 스킬 순환 (GameCombatLoop)",
-      "description": "HUD HP/Mana 및 적 감지(체력바 CV, YOLO ONNX, 하이브리드 융합)를 통해 자동 조준, 적 감지 시 스킬 시전, 물약 사용, 사용자 지정 ROI 및 실시간 디버그 오버레이를 지원",
+      "description": "적 감지(체력바 CV, YOLO ONNX, 하이브리드 융합), 자동 조준, 적 감지 시 스킬 시전, 무빙 어택 및 실시간 전투 디버그 오버레이에 집중 (HUD 상태 감지는 GameHudStatus로 분리)",
       "presets": {
         "StandAndCast": "StandAndCast (제자리 연속 시전)",
         "StutterStep": "StutterStep (무빙 어택/스터터 스텝)",
-        "Auto": "Auto (게임 프리셋 자동 상속)",
-        "ArpgDualOrb": "ArpgDualOrb (원형 오브 · 수직 채움)",
-        "HorizontalBar": "HorizontalBar (가로 상태 바 · 수평 채움)",
         "Off": "Off (끄기)",
-        "Overlay": "Overlay (실시간 HUD/몬스터 ROI, 적 감지 박스 및 조준점)",
+        "Overlay": "Overlay (실시간 몬스터 ROI, 적 감지 박스 및 조준점)",
         "ObserveOnly": "ObserveOnly (관찰 전용 · 키보드/마우스 입력 없음)",
         "HealthBarRed": "HealthBarRed (빨간 체력바 감지 · 적 발견 시 시전 및 자동 조준)",
         "HealthBarMulti": "HealthBarMulti (일반/정예/보스 다색 감지 · 정예/보스 우선)",
         "YoloOnnx": "YoloOnnx (YOLO ONNX 모델 · 체력바 없는 적 인식, 라스트 에포크/PoE 적합)",
         "Hybrid": "Hybrid (YOLO + 체력바 융합 · 권장, 모델 미존재 시 CV 자동 폴백)",
         "DetectOnly": "DetectOnly (감지 및 박스 표시만, 모델 있으면 YOLO+CV 융합, 시전/조준 개입 없음)"
+      }
+    },
+    "GameHudStatus": {
+      "display_name": "게임 HUD 상태 감지 (GameHudStatus)",
+      "description": "PoE2 등 ARPG/MMO용 산업급 순수 시각 HUD 감지(HSV 반사광 보정 원형 오브 스캔, PoE2 청록 외곽 ES 보호막, 정적 프레임 앵커 가림 방지, 포그라운드 체크 및 미디언 필터)",
+      "callback_events": {
+        "OnTriggerOrDeath": {
+          "display_name": "OnTriggerOrDeath (트리거 발동 또는 사망 감지 시 · 권장)",
+          "description": "내장 트리거가 발동되거나 캐릭터 사망이 감지될 때 하위 플로우를 호출합니다"
+        },
+        "OnStateChange": {
+          "display_name": "OnStateChange (상태 변경 또는 5% 이상 변동 시)",
+          "description": "트리거, 사망, 가림/물약 상태 변경 또는 HP/Mana/ES 5% 이상 변동 시 호출합니다"
+        },
+        "EveryTick": {
+          "display_name": "EveryTick (매 폴링 주기마다 콜백 실행)",
+          "description": "매 백그라운드 폴링 샘플링 완료 시 하위 플로우를 호출합니다"
+        }
+      },
+      "header_toolbar": {
+        "spy_window": {
+          "tooltip": "대상 게임 창 탐색 (window_title 자동 입력)"
+        },
+        "pick_hp_roi": {
+          "tooltip": "HP 오브/바 ROI 선택 (hp_roi에 기록)"
+        },
+        "pick_mana_roi": {
+          "tooltip": "마나 오브/바 ROI 선택 (mana_roi에 기록)"
+        },
+        "pick_es_roi": {
+          "tooltip": "독립 ES ROI 선택 (es_roi에 기록, StandaloneRoi에서만 적용)"
+        },
+        "pick_hp_flask_roi": {
+          "tooltip": "HP 물약 슬롯 ROI 선택 (선택 사항, hp_flask_ready 감지용)"
+        },
+        "pick_mana_flask_roi": {
+          "tooltip": "마나 물약 슬롯 ROI 선택 (선택 사항, mana_flask_ready 감지용)"
+        },
+        "reset_hud_anchor": {
+          "tooltip": "HUD 앵커 지문 초기화 (다음 프레임에서 자동 재고정)"
+        }
+      },
+      "presets": {
+        "Auto": "Auto (게임 프리셋 자동 상속)",
+        "PoE2DualOrb": "PoE2DualOrb (오브 + 외곽 청록 ES)",
+        "ArpgDualOrb": "ArpgDualOrb (오브 + 내부 보라 보호막)",
+        "HorizontalBar": "HorizontalBar (가로 상태 바)",
+        "Background": "Background (비차단 백그라운드 데몬 · 기본값)",
+        "SingleShot": "SingleShot (단일 스냅샷 샘플링 · 데몬 없음)",
+        "OnTriggerOrDeath": "OnTriggerOrDeath (트리거 발동 또는 사망 감지 시 · 권장)",
+        "OnStateChange": "OnStateChange (상태 변경 또는 5% 이상 변동 시)",
+        "EveryTick": "EveryTick (매 폴링 주기마다 콜백 실행)",
+        "Software": "Software (소프트웨어 키보드 입력)",
+        "Hardware": "Hardware (KMBox / Makcu 하드웨어 전용)",
+        "Off": "Off (끄기)",
+        "Overlay": "Overlay (실시간 HUD 오버레이)",
+        "HpOuterArc": "HpOuterArc (생명력 오브 외곽 청록 ES 호 · PoE2/CI)",
+        "HpOverlay": "HpOverlay (생명력 오브 내부 ES/보호막 · PoE1/라스트 에포크)",
+        "ManaOuterArc": "ManaOuterArc (마나 오브 외곽 ES 호 · 확장 예약)",
+        "ManaOverlay": "ManaOverlay (마나 오브 내부 ES · PoE1 EB)",
+        "StandaloneRoi": "StandaloneRoi (독립 ES ROI 영역)",
+        "Hp": "Hp (생명력 주 생존 풀)",
+        "Es": "Es (에너지 보호막 주 생존 풀 · CI)",
+        "HpAndEs": "HpAndEs (생명력 + 보호막 복합 풀)",
+        "Mana": "Mana (마나 주 생존 풀 · MoM)"
+      },
+      "fields": {
+        "window_title": {
+          "display_name": "대상 게임 창 제목 (비우면 보정 창 상속)",
+          "group": "뷰포트 및 HUD 영역",
+          "description": "대상 게임 창 제목 선택적 재정의 (비우면 GameCalibrate 세션 창 상속)",
+          "field_toolbar_actions": {
+            "spy_window": {
+              "tooltip": "대상 게임 창 탐색"
+            }
+          }
+        },
+        "hp_roi": {
+          "display_name": "HP 오브/바 영역 ROI [x, y, w, h]",
+          "group": "뷰포트 및 HUD 영역",
+          "description": "HP 오브/바 사각형 [x, y, w, h] ([0, 0, 0, 0]이면 게임 프리셋 상속)"
+        },
+        "mana_roi": {
+          "display_name": "마나 오브/바 영역 ROI [x, y, w, h]",
+          "group": "뷰포트 및 HUD 영역",
+          "description": "마나 오브/바 사각형 [x, y, w, h] ([0, 0, 0, 0]이면 게임 프리셋 상속)"
+        },
+        "es_roi": {
+          "display_name": "독립 보호막 영역 ROI [x, y, w, h]",
+          "group": "뷰포트 및 HUD 영역",
+          "description": "es_detect_mode = StandaloneRoi일 때 사용하는 독립 ES 사각형 [x, y, w, h]"
+        },
+        "hud_layout": {
+          "display_name": "HUD 레이아웃 형태",
+          "group": "뷰포트 및 HUD 영역",
+          "description": "HP/마나/보호막 HUD 시각 형태 설정",
+          "presets": {
+            "Auto": "Auto (게임 프리셋 자동 상속)",
+            "PoE2DualOrb": "PoE2DualOrb (오브 + 외곽 청록 ES)",
+            "ArpgDualOrb": "ArpgDualOrb (오브 + 내부 보라 보호막)",
+            "HorizontalBar": "HorizontalBar (가로 상태 바)"
+          }
+        },
+        "detect_hp": {
+          "display_name": "HP 감지 활성화 (HP)",
+          "group": "감지 채널 설정",
+          "description": "기본 true; CI 순수 보호막 빌드는 false로 설정해 HP 스캔 생략 가능"
+        },
+        "detect_mana": {
+          "display_name": "마나 감지 활성화 (Mana)",
+          "group": "감지 채널 설정",
+          "description": "기본 true; 무마나 빌드는 false로 설정해 mana_roi 캡처 생략 가능"
+        },
+        "es_detect_mode": {
+          "display_name": "보호막 감지 모드 (ES / Ward)",
+          "group": "감지 채널 설정",
+          "description": "에너지 보호막/보호막 감지 여부 및 위치 제어",
+          "presets": {
+            "Auto": "Auto (HUD 형태 기본값 따름)",
+            "Off": "Off (보호막 감지 끄기 · 순수 HP/방어구)",
+            "HpOuterArc": "HpOuterArc (생명력 오브 외곽 청록 ES 호 · PoE2/CI)",
+            "HpOverlay": "HpOverlay (생명력 오브 내부 ES/보호막 · PoE1/라스트 에포크)",
+            "ManaOuterArc": "ManaOuterArc (마나 오브 외곽 ES 호 · 확장 예약)",
+            "ManaOverlay": "ManaOverlay (마나 오브 내부 ES · PoE1 EB)",
+            "StandaloneRoi": "StandaloneRoi (독립 ES ROI 영역)"
+          }
+        },
+        "primary_vital": {
+          "display_name": "주 생존 풀 판정 (vital_percent / 사망 및 급감)",
+          "group": "감지 채널 설정",
+          "description": "정규화된 vital_percent, 사망 감지 및 급감 빠른 통과에 사용할 주 자원 풀",
+          "presets": {
+            "Auto": "Auto (자동: HP 활성 시 HP, 비활성 시 ES)",
+            "Hp": "Hp (생명력 주 생존 풀)",
+            "Es": "Es (에너지 보호막 주 생존 풀 · CI)",
+            "HpAndEs": "HpAndEs (생명력 + 보호막 복합 풀)",
+            "Mana": "Mana (마나 주 생존 풀 · MoM)"
+          }
+        },
+        "monitor_mode": {
+          "display_name": "모니터 실행 모드",
+          "group": "실행 제어",
+          "description": "Background는 비차단 상주 감시, SingleShot은 단일 샘플링 후 종료",
+          "presets": {
+            "Background": "Background (비차단 백그라운드 데몬 · 기본값)",
+            "SingleShot": "SingleShot (단일 스냅샷 샘플링 · 데몬 없음)"
+          }
+        },
+        "poll_interval_ms": {
+          "display_name": "백그라운드 폴링 간격 (ms)",
+          "group": "실행 제어",
+          "description": "백그라운드 데몬 샘플링 간격 (밀리초, 16 ~ 60000, 기본 40ms)"
+        },
+        "duration_sec": {
+          "display_name": "데몬 유지 시간 (초, 0=중지 시까지)",
+          "group": "실행 제어",
+          "description": "백그라운드 데몬 최대 실행 시간 (초, 0은 중지 시까지 계속 실행)"
+        },
+        "require_foreground": {
+          "display_name": "게임 전면 시에만 적용 (화면 전환 오작동 방지)",
+          "group": "오작동 방지 및 필터링",
+          "description": "게임 창이 전면에 없을 때 hud_valid=false를 반환하여 오입력을 방지합니다"
+        },
+        "enable_anchor_guard": {
+          "display_name": "HUD 앵커 가림 방지 게이트 활성화",
+          "group": "오작동 방지 및 필터링",
+          "description": "정적 테두리 NCC 유사도로 인벤토리/메뉴 열림 시 hud_valid=false 처리"
+        },
+        "anchor_threshold": {
+          "display_name": "HUD 앵커 유사도 임계값 (0.20 ~ 0.95)",
+          "group": "오작동 방지 및 필터링",
+          "description": "정적 테두리 앵커 NCC 유사도 하한선 (미만 시 가림으로 판정)"
+        },
+        "smoothing_window": {
+          "display_name": "시계열 미디언 필터 창 (1 ~ 7 프레임)",
+          "group": "오작동 방지 및 필터링",
+          "description": "롤링 미디언 필터 프레임 수 (기본 3, 1은 평활화 비활성화)"
+        },
+        "enable_auto_trigger": {
+          "display_name": "내장 저HP/저마나 트리거 활성화 (키 또는 서브플로우)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "기본 false; 활성화 시 HP/마나/ES별 단축키 또는 subflow:<이름> 설정 가능"
+        },
+        "hp_threshold": {
+          "display_name": "저HP 트리거 임계값 (%)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "hp_percent가 이 값 미만일 때 hp_trigger 실행"
+        },
+        "hp_trigger": {
+          "display_name": "저HP 동작 (키 예: 1, 또는 subflow:이름)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "비우면 비활성화; 키 또는 subflow:<이름> 입력"
+        },
+        "hp_cooldown_ms": {
+          "display_name": "HP 트리거 쿨다운 (ms)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "HP 채널 독립 비차단 쿨다운 (밀리초)"
+        },
+        "mana_threshold": {
+          "display_name": "저마나 트리거 임계값 (%)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "mana_percent가 이 값 미만일 때 mana_trigger 실행"
+        },
+        "mana_trigger": {
+          "display_name": "저마나 동작 (키 예: 2, 또는 subflow:이름)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "비우면 비활성화; 키 또는 subflow:<이름> 입력"
+        },
+        "mana_cooldown_ms": {
+          "display_name": "마나 트리거 쿨다운 (ms)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "마나 채널 독립 비차단 쿨다운 (밀리초)"
+        },
+        "es_threshold": {
+          "display_name": "저ES 트리거 임계값 (%)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "es_percent가 이 값 미만일 때 es_trigger 실행"
+        },
+        "es_trigger": {
+          "display_name": "저ES 동작 (키 예: Space, 또는 subflow:이름)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "비우면 비활성화; 키 또는 subflow:<이름> 입력"
+        },
+        "es_cooldown_ms": {
+          "display_name": "ES 트리거 쿨다운 (ms)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "ES 채널 독립 비차단 쿨다운 (밀리초)"
+        },
+        "emergency_hp_threshold": {
+          "display_name": "긴급 저HP 빠른 통과 임계값 (%)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "이 값 미만 또는 60%/s 이상 급감 시 emergency_cooldown_ms로 단축"
+        },
+        "emergency_cooldown_ms": {
+          "display_name": "긴급 저HP 단축 쿨다운 (ms)",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "긴급 저HP / 급감 시 최소 재시도 간격 (밀리초)"
+        },
+        "input_driver": {
+          "display_name": "키 입력 드라이버 모드",
+          "group": "자동 트리거 (키 / 서브플로우)",
+          "description": "직접 키 입력 트리거에 사용할 입력 드라이버",
+          "presets": {
+            "Auto": "Auto (KMBox 연결 시 하드웨어, 아니면 소프트웨어)",
+            "Software": "Software (소프트웨어 키보드 입력)",
+            "Hardware": "Hardware (KMBox / Makcu 하드웨어 전용)"
+          }
+        },
+        "hp_flask_roi": {
+          "display_name": "HP 물약 슬롯 ROI [x, y, w, h] (선택)",
+          "group": "물약 충전 감지 (선택)",
+          "description": "hp_flask_ready 감지용 선택 영역 ([0, 0, 0, 0]은 비활성화)"
+        },
+        "mana_flask_roi": {
+          "display_name": "마나 물약 슬롯 ROI [x, y, w, h] (선택)",
+          "group": "물약 충전 감지 (선택)",
+          "description": "mana_flask_ready 감지용 선택 영역 ([0, 0, 0, 0]은 비활성화)"
+        },
+        "debug_overlay": {
+          "display_name": "실시간 HUD 디버그 오버레이",
+          "group": "시각 디버깅",
+          "description": "투명 오버레이로 HP/마나 ROI 및 실시간 백분율 표시",
+          "presets": {
+            "Off": "Off (끄기)",
+            "Overlay": "Overlay (실시간 투명 오버레이: ROI 박스 및 수치 표시)"
+          }
+        }
       }
     },
     "GameLootPicker": {

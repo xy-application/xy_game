@@ -53,21 +53,285 @@
     },
     "GameCombatLoop": {
       "display_name": "自動戦闘・スキルループ (GameCombatLoop)",
-      "description": "HUDのHP/Manaと敵検出（頭上HPバーCV・YOLO ONNX・ハイブリッド融合）を監視し、索敵連動スキル発動・自動照準・ポーション使用・カスタムROI・ライブデバッグオーバーレイに対応",
+      "description": "敵検出（頭上HPバーCV・YOLO ONNX・ハイブリッド融合）、索敵連動スキル発動、自動照準、移動攻撃およびライブデバッグオーバーレイに特化（HUD状態検出は GameHudStatus に分離）",
       "presets": {
         "StandAndCast": "StandAndCast (固定連続詠唱)",
         "StutterStep": "StutterStep (移動攻撃 hit&run)",
-        "Auto": "Auto (ゲームプリセット自動継承)",
-        "ArpgDualOrb": "ArpgDualOrb (円形オーブ・縦方向)",
-        "HorizontalBar": "HorizontalBar (横型ステータスバー)",
         "Off": "Off (無効)",
-        "Overlay": "Overlay (HP/MP/敵ROI・敵検出枠・照準レティクル表示)",
-        "ObserveOnly": "ObserveOnly (観察専用・キー/マウス入力なしで認識検証)",
+        "Overlay": "Overlay (敵ROI・敵検出枠・照準レティクル表示)",
+        "ObserveOnly": "ObserveOnly (観察専用・キー/マウス入力なしで敵認識検証)",
         "HealthBarRed": "HealthBarRed (赤HPバー検出・敵発見時のみ詠唱＆自動照準)",
         "HealthBarMulti": "HealthBarMulti (通常/エリート/ボス多色検出・強敵優先)",
         "YoloOnnx": "YoloOnnx (YOLO ONNXモデル・HPバー不要、Last Epoch/PoE向け)",
         "Hybrid": "Hybrid (YOLO＋多色HPバー融合・推奨、モデル未配置時はCVフォールバック)",
         "DetectOnly": "DetectOnly (検出・枠表示のみ、YOLO+CV自動併用、詠唱/照準介入なし)"
+      }
+    },
+    "GameHudStatus": {
+      "display_name": "ゲーム HUD 状態検出 (GameHudStatus)",
+      "description": "PoE2等のARPG/MMO向け高信頼HUD視覚検出（HSV反射耐性オーブ走査・PoE2シアン外弧ES検出・静的枠アンカー遮蔽ガード・前面ウィンドウ判定・メディアンフィルタ）",
+      "callback_events": {
+        "OnTriggerOrDeath": {
+          "display_name": "OnTriggerOrDeath (自動トリガーまたは死亡検知時 · 推奨)",
+          "description": "内蔵トリガーの発動またはキャラクター死亡エッジ検出時にサブフローを呼び出します"
+        },
+        "OnStateChange": {
+          "display_name": "OnStateChange (状態変化または5%以上の変動時)",
+          "description": "トリガー・死亡・遮蔽/フラスコ状態変化・HP/Mana/ESの5%以上変動時に呼び出します"
+        },
+        "EveryTick": {
+          "display_name": "EveryTick (毎ポーリング間隔で実行)",
+          "description": "バックグラウンドのサンプリング完了ごとにサブフローを呼び出します"
+        }
+      },
+      "header_toolbar": {
+        "spy_window": {
+          "tooltip": "対象ゲームウィンドウを検出（window_title に自動入力）"
+        },
+        "pick_hp_roi": {
+          "tooltip": "HPオーブ/バーROIを範囲選択（hp_roi へ書き込み）"
+        },
+        "pick_mana_roi": {
+          "tooltip": "マナオーブ/バーROIを範囲選択（mana_roi へ書き込み）"
+        },
+        "pick_es_roi": {
+          "tooltip": "独立ES ROIを範囲選択（es_roi へ書き込み、StandaloneRoi のみ有効）"
+        },
+        "pick_hp_flask_roi": {
+          "tooltip": "HPフラスコスロットROIを選択（任意、hp_flask_ready 検出用）"
+        },
+        "pick_mana_flask_roi": {
+          "tooltip": "マナフラスコスロットROIを選択（任意、mana_flask_ready 検出用）"
+        },
+        "reset_hud_anchor": {
+          "tooltip": "HUDアンカー指紋をリセット（次フレームで自動再ロック）"
+        }
+      },
+      "presets": {
+        "Auto": "Auto (ゲームプリセット自動継承)",
+        "PoE2DualOrb": "PoE2DualOrb (オーブ＋外弧シアンES)",
+        "ArpgDualOrb": "ArpgDualOrb (オーブ＋内部紫Ward)",
+        "HorizontalBar": "HorizontalBar (横型ステータスバー)",
+        "Background": "Background (非ブロッキング常駐監視 · デフォルト)",
+        "SingleShot": "SingleShot (単発サンプリング · 常駐なし)",
+        "OnTriggerOrDeath": "OnTriggerOrDeath (自動トリガーまたは死亡検知時 · 推奨)",
+        "OnStateChange": "OnStateChange (状態変化または5%以上の変動時)",
+        "EveryTick": "EveryTick (毎ポーリング間隔で実行)",
+        "Software": "Software (OSソフトウェアキーボード入力)",
+        "Hardware": "Hardware (KMBox / Makcu ハードウェア専用)",
+        "Off": "Off (無効)",
+        "Overlay": "Overlay (ライブHUDオーバーレイ)",
+        "HpOuterArc": "HpOuterArc (ライフ球外周シアンES弧 · PoE2/CI)",
+        "HpOverlay": "HpOverlay (ライフ球内部ES/Ward重ね · PoE1/Last Epoch)",
+        "ManaOuterArc": "ManaOuterArc (マナ球外周ES弧 · 拡張予約)",
+        "ManaOverlay": "ManaOverlay (マナ球内部ES重ね · PoE1 EB)",
+        "StandaloneRoi": "StandaloneRoi (独立ES ROI領域)",
+        "Hp": "Hp (HP主生存プール)",
+        "Es": "Es (ES主生存プール · CI)",
+        "HpAndEs": "HpAndEs (HP+ES複合生存プール)",
+        "Mana": "Mana (マナ主生存プール · MoM)"
+      },
+      "fields": {
+        "window_title": {
+          "display_name": "対象ゲームウィンドウタイトル (空欄で較正設定を継承)",
+          "group": "ビューポートと HUD 領域",
+          "description": "対象ゲームウィンドウタイトルの任意上書き（空欄時は GameCalibrate を継承）",
+          "field_toolbar_actions": {
+            "spy_window": {
+              "tooltip": "対象ゲームウィンドウを検出"
+            }
+          }
+        },
+        "hp_roi": {
+          "display_name": "HP オーブ/バー ROI [x, y, w, h]",
+          "group": "ビューポートと HUD 領域",
+          "description": "HP オーブ/バー矩形 [x, y, w, h]（[0, 0, 0, 0] でゲームプリセットを継承）"
+        },
+        "mana_roi": {
+          "display_name": "マナ オーブ/バー ROI [x, y, w, h]",
+          "group": "ビューポートと HUD 領域",
+          "description": "マナ オーブ/バー矩形 [x, y, w, h]（[0, 0, 0, 0] でゲームプリセットを継承）"
+        },
+        "es_roi": {
+          "display_name": "独立 ES ROI [x, y, w, h]",
+          "group": "ビューポートと HUD 領域",
+          "description": "es_detect_mode = StandaloneRoi 時に使用する独立シールド矩形 [x, y, w, h]"
+        },
+        "hud_layout": {
+          "display_name": "HUD レイアウト形態",
+          "group": "ビューポートと HUD 領域",
+          "description": "HP/マナ/シールドの視覚レイアウト形態",
+          "presets": {
+            "Auto": "Auto (ゲームプリセット自動継承)",
+            "PoE2DualOrb": "PoE2DualOrb (オーブ＋外弧シアンES)",
+            "ArpgDualOrb": "ArpgDualOrb (オーブ＋内部紫Ward)",
+            "HorizontalBar": "HorizontalBar (横型ステータスバー)"
+          }
+        },
+        "detect_hp": {
+          "display_name": "HP 検出を有効化 (HP)",
+          "group": "検出チャンネル設定",
+          "description": "既定 true。CI 純ESビルドでは false で赤オーブ走査を省略可能"
+        },
+        "detect_mana": {
+          "display_name": "マナ検出を有効化 (Mana)",
+          "group": "検出チャンネル設定",
+          "description": "既定 true。マナ不要ビルドでは false で mana_roi 取得を省略可能"
+        },
+        "es_detect_mode": {
+          "display_name": "シールド検出モード (ES / Ward)",
+          "group": "検出チャンネル設定",
+          "description": "エナジーシールド/ウォードの検出有無と描画位置",
+          "presets": {
+            "Auto": "Auto (HUD 形態の既定に従う)",
+            "Off": "Off (シールド検出オフ · 純HP/アーマー)",
+            "HpOuterArc": "HpOuterArc (ライフ球外周シアンES弧 · PoE2/CI)",
+            "HpOverlay": "HpOverlay (ライフ球内部ES/Ward重ね · PoE1/Last Epoch)",
+            "ManaOuterArc": "ManaOuterArc (マナ球外周ES弧 · 拡張予約)",
+            "ManaOverlay": "ManaOverlay (マナ球内部ES重ね · PoE1 EB)",
+            "StandaloneRoi": "StandaloneRoi (独立ES ROI領域)"
+          }
+        },
+        "primary_vital": {
+          "display_name": "主生存プール判定 (vital_percent / 死亡・急減)",
+          "group": "検出チャンネル設定",
+          "description": "正規化 vital_percent・死亡検知・急減判定の主リソースプール",
+          "presets": {
+            "Auto": "Auto (自動：HP有効時はHP、無効時はES)",
+            "Hp": "Hp (HP主生存プール)",
+            "Es": "Es (ES主生存プール · CI)",
+            "HpAndEs": "HpAndEs (HP+ES複合生存プール)",
+            "Mana": "Mana (マナ主生存プール · MoM)"
+          }
+        },
+        "monitor_mode": {
+          "display_name": "監視実行モード",
+          "group": "実行制御",
+          "description": "Background は非ブロッキング常駐監視、SingleShot は単発サンプリング",
+          "presets": {
+            "Background": "Background (非ブロッキング常駐監視 · デフォルト)",
+            "SingleShot": "SingleShot (単発サンプリング · 常駐なし)"
+          }
+        },
+        "poll_interval_ms": {
+          "display_name": "バックグラウンド監視間隔 (ms)",
+          "group": "実行制御",
+          "description": "常駐監視の取得間隔（ミリ秒、16 ~ 60000、既定 40ms）"
+        },
+        "duration_sec": {
+          "display_name": "監視継続時間 (秒、0=停止まで継続)",
+          "group": "実行制御",
+          "description": "常駐監視の最大稼働時間（秒、0 はフロー停止まで継続）"
+        },
+        "require_foreground": {
+          "display_name": "ゲーム前面時のみ有効 (切替誤作動防止)",
+          "group": "誤作動防止とフィルタリング",
+          "description": "ゲームが前面でない場合は hud_valid=false を返して誤入力を防止します"
+        },
+        "enable_anchor_guard": {
+          "display_name": "HUD アンカー遮蔽ガードを有効化",
+          "group": "誤作動防止とフィルタリング",
+          "description": "静的枠指紋の NCC 類似度によりメニュー/インベントリ開閉時の誤検出を防止します"
+        },
+        "anchor_threshold": {
+          "display_name": "HUD アンカー類似度閾値 (0.20 ~ 0.95)",
+          "group": "誤作動防止とフィルタリング",
+          "description": "アンカー NCC 類似度の下限閾値（下回ると遮蔽とみなします）"
+        },
+        "smoothing_window": {
+          "display_name": "時系列メディアンフィルタ窓 (1 ~ 7 フレーム)",
+          "group": "誤作動防止とフィルタリング",
+          "description": "ローリング中央値フレーム数（既定 3、1 で平滑化無効）"
+        },
+        "enable_auto_trigger": {
+          "display_name": "内蔵自動トリガーを有効化 (キー/サブフロー)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "既定 false。有効化すると HP/マナ/ES ごとにキーまたは subflow:<名前> を実行可能"
+        },
+        "hp_threshold": {
+          "display_name": "低 HP トリガー閾値 (%)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "hp_percent がこの値未満のとき hp_trigger を実行します"
+        },
+        "hp_trigger": {
+          "display_name": "低 HP アクション (キー例: 1、または subflow:名前)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "空欄で無効。キー名または subflow:<名前> を指定します"
+        },
+        "hp_cooldown_ms": {
+          "display_name": "HP トリガークールダウン (ms)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "HP チャンネルの独立非ブロッキングクールダウン（ミリ秒）"
+        },
+        "mana_threshold": {
+          "display_name": "低マナトリガー閾値 (%)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "mana_percent がこの値未満のとき mana_trigger を実行します"
+        },
+        "mana_trigger": {
+          "display_name": "低マナアクション (キー例: 2、または subflow:名前)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "空欄で無効。キー名または subflow:<名前> を指定します"
+        },
+        "mana_cooldown_ms": {
+          "display_name": "マナトリガークールダウン (ms)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "マナチャンネルの独立非ブロッキングクールダウン（ミリ秒）"
+        },
+        "es_threshold": {
+          "display_name": "低 ES トリガー閾値 (%)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "es_percent がこの値未満のとき es_trigger を実行します"
+        },
+        "es_trigger": {
+          "display_name": "低 ES アクション (キー例: Space、または subflow:名前)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "空欄で無効。キー名または subflow:<名前> を指定します"
+        },
+        "es_cooldown_ms": {
+          "display_name": "ES トリガークールダウン (ms)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "ES チャンネルの独立非ブロッキングクールダウン（ミリ秒）"
+        },
+        "emergency_hp_threshold": {
+          "display_name": "緊急低 HP 高速閾値 (%)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "この値未満または 60%/s 以上の急減時に emergency_cooldown_ms へ短縮します"
+        },
+        "emergency_cooldown_ms": {
+          "display_name": "緊急低 HP 短縮クールダウン (ms)",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "緊急低 HP / 急減時の最小再試行間隔（ミリ秒）"
+        },
+        "input_driver": {
+          "display_name": "キー入力ドライバーモード",
+          "group": "自動トリガー (キー / サブフロー)",
+          "description": "直接キー送信時に使用する入力ドライバー",
+          "presets": {
+            "Auto": "Auto (KMBox 接続時はハードウェア、未接続時はソフトウェア)",
+            "Software": "Software (OSソフトウェアキーボード入力)",
+            "Hardware": "Hardware (KMBox / Makcu ハードウェア専用)"
+          }
+        },
+        "hp_flask_roi": {
+          "display_name": "HP フラスコスロット ROI [x, y, w, h] (任意)",
+          "group": "フラスコ残量検出 (任意)",
+          "description": "hp_flask_ready 検出用の任意スロット矩形（[0, 0, 0, 0] で無効）"
+        },
+        "mana_flask_roi": {
+          "display_name": "マナフラスコスロット ROI [x, y, w, h] (任意)",
+          "group": "フラスコ残量検出 (任意)",
+          "description": "mana_flask_ready 検出用の任意スロット矩形（[0, 0, 0, 0] で無効）"
+        },
+        "debug_overlay": {
+          "display_name": "ライブ HUD デバッグオーバーレイ",
+          "group": "視覚デバッグ",
+          "description": "透過オーバーレイで HP/マナ ROI とリアルタイム残量を可視化します",
+          "presets": {
+            "Off": "Off (無効)",
+            "Overlay": "Overlay (ライブHUDオーバーレイ：ROI枠とリアルタイム残量表示)"
+          }
+        }
       }
     },
     "GameLootPicker": {

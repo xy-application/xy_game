@@ -1,7 +1,7 @@
 {
   "plugin_id": "xy_game",
   "name": "游戏黑盒仿真与视觉导航 (Game Automation & Navigation)",
-  "version": "0.56.0",
+  "version": "0.57.0",
   "group": "Game",
   "group_icon": "🎮",
   "description": "提供 2.5D/3D 游戏视觉导航、透视投影标定、JPS 智能寻路、自主前沿迷雾巡检、光流防卡死脱困与 KMBox / Makcu 硬件级人机拟真交互",
@@ -961,52 +961,28 @@
       "display_name": "自动战斗与施法循环 (GameCombatLoop)",
       "icon": "⚔️",
       "platforms": "All",
-      "description": "监控 HUD 血量/能量状态与视野内敌方怪物（支持头顶血条 CV、YOLO ONNX 模型及混合融合），支持智能锁敌自瞄、有怪才放技能、自动喝药、自定义血蓝/怪物区 ROI 及多图层实时调试叠层",
-      "keywords": ["game", "combat", "skills", "potion", "hud", "enemy", "monster", "yolo", "onnx", "lastepoch", "roi", "overlay", "战斗", "施法", "喝药", "血量", "怪物检测", "自瞄", "调试叠层"],
+      "description": "专注视野内敌方怪物识别（支持头顶血条 CV、YOLO ONNX 模型及混合融合）、智能锁敌自瞄、技能轮播、走打拉扯与实时战斗调试叠层（血蓝状态感知已解耦至 GameHudStatus）",
+      "keywords": ["game", "combat", "skills", "enemy", "monster", "yolo", "onnx", "lastepoch", "poe2", "roi", "overlay", "战斗", "施法", "怪物检测", "自瞄", "调试叠层"],
       "header_toolbar": [
         {
-          "id": "pick_hp_roi",
+          "id": "spy_window",
           "label": "",
-          "icon": "🩸",
-          "tooltip": "🩸 框选血条 ROI：在游戏画面上拉框选取血量球/血条区域并写入 hp_roi（支持自动跨分辨率适配）",
+          "icon": "🎯",
+          "tooltip": "探测目标游戏窗口（自动提取并填写 window_title）",
           "window_policy": {
             "hide_main_window": true,
-            "ignore_global_hide_setting": true,
-            "focus_target_window_fields": ["window_title", "game_window_title"]
+            "ignore_global_hide_setting": true
           },
           "execution": {
             "kind": "host_tool",
-            "tool": "measure_overlay",
-            "slot_bindings": {
-              "rect": "hp_roi"
-            },
-            "notify_backend_after": false
-          }
-        },
-        {
-          "id": "pick_mana_roi",
-          "label": "",
-          "icon": "💧",
-          "tooltip": "💧 框选蓝条 ROI：在游戏画面上拉框选取蓝量球/能量条区域并写入 mana_roi（支持自动跨分辨率适配）",
-          "window_policy": {
-            "hide_main_window": true,
-            "ignore_global_hide_setting": true,
-            "focus_target_window_fields": ["window_title", "game_window_title"]
-          },
-          "execution": {
-            "kind": "host_tool",
-            "tool": "measure_overlay",
-            "slot_bindings": {
-              "rect": "mana_roi"
-            },
-            "notify_backend_after": false
+            "tool": "window_spy"
           }
         },
         {
           "id": "pick_monster_roi",
           "label": "",
           "icon": "👾",
-          "tooltip": "👾 框选怪物区 ROI：在游戏画面上拉框选取怪物检测视野区域并写入 monster_roi（自动排除血蓝条与小地图）",
+          "tooltip": "框选怪物区 ROI（写入 monster_roi，自动排除血蓝条与小地图）",
           "window_policy": {
             "hide_main_window": true,
             "ignore_global_hide_setting": true,
@@ -1024,26 +1000,28 @@
       ],
       "fields": [
         {
-          "name": "heal_hp_threshold",
-          "display_name": "自动喝药血量百分比 (%)",
-          "intrinsic_type": "Integer",
-          "required": true,
-          "group": "健康与药水",
-          "default_type": "Number",
-          "default_value": "50",
-          "presets": ["30", "50", "70"],
-          "description": "当 HP 百分比低于此阈值时自动按按键触发喝药"
-        },
-        {
-          "name": "potion_key",
-          "display_name": "药水按键",
+          "name": "window_title",
+          "display_name": "目标游戏窗口标题 (留空继承标定)",
           "intrinsic_type": "String",
-          "required": true,
-          "group": "健康与药水",
+          "group": "视口与窗口",
           "default_type": "String",
-          "default_value": "1",
-          "presets": ["1", "2", "Q"],
-          "description": "触发喝药的键盘热键"
+          "default_value": "",
+          "presets": [],
+          "field_toolbar_actions": [
+            {
+              "id": "spy_window",
+              "icon": "🎯",
+              "label": "",
+              "tooltip": "探测目标游戏窗口",
+              "enabled": true,
+              "window_policy": {
+                "hide_main_window": true,
+                "ignore_global_hide_setting": true
+              },
+              "execution": { "kind": "host_tool", "tool": "window_spy" }
+            }
+          ],
+          "description": "可选覆盖目标游戏窗口标题；留空自动继承 GameCalibrate 会话窗口"
         },
         {
           "name": "skill_keys",
@@ -1093,42 +1071,6 @@
           "default_value": "10",
           "presets": ["5", "10", "30", "60"],
           "description": "单次战斗循环运行维持的时长"
-        },
-        {
-          "name": "hp_roi",
-          "display_name": "血条/血球区域 ROI [x, y, w, h]",
-          "intrinsic_type": "Rect",
-          "group": "HUD 感知区域",
-          "default_type": "Rect",
-          "default_value": "[0, 0, 0, 0]",
-          "presets": ["[0, 0, 0, 0]"],
-          "description": "血量球/血条在游戏视口内的区域 [x, y, w, h] 或归一化比例 [0..1]；[0, 0, 0, 0] 自动继承当前游戏预设，也可点击顶部「框选血条 ROI」直接拉框"
-        },
-        {
-          "name": "mana_roi",
-          "display_name": "蓝条/能量球区域 ROI [x, y, w, h]",
-          "intrinsic_type": "Rect",
-          "group": "HUD 感知区域",
-          "default_type": "Rect",
-          "default_value": "[0, 0, 0, 0]",
-          "presets": ["[0, 0, 0, 0]"],
-          "description": "蓝量球/能量条在游戏视口内的区域 [x, y, w, h] 或归一化比例 [0..1]；[0, 0, 0, 0] 自动继承当前游戏预设，也可点击顶部「框选蓝条 ROI」直接拉框"
-        },
-        {
-          "name": "hud_layout",
-          "display_name": "HUD 血蓝条形态",
-          "intrinsic_type": "Enum",
-          "enum_type": "GameHudLayout",
-          "group": "HUD 感知区域",
-          "default_type": "Enum",
-          "default_value": "Auto",
-          "presets": ["Auto", "ArpgDualOrb", "HorizontalBar"],
-          "preset_items": [
-            { "id": "Auto", "display_title": "Auto (自动继承当前游戏预设)" },
-            { "id": "ArpgDualOrb", "display_title": "ArpgDualOrb (ARPG 圆形血蓝球 · 垂直填充)" },
-            { "id": "HorizontalBar", "display_title": "HorizontalBar (横向血蓝条 · 水平填充)" }
-          ],
-          "description": "Auto (跟随当前游戏预设) / ArpgDualOrb (圆形血蓝球垂直扫描) / HorizontalBar (横向长条水平扫描)"
         },
         {
           "name": "monster_roi",
@@ -1208,13 +1150,603 @@
           "presets": ["Off", "Overlay", "ObserveOnly"],
           "preset_items": [
             { "id": "Off", "display_title": "Off (关闭)" },
-            { "id": "Overlay", "display_title": "Overlay (Slint 透明叠层：血蓝/怪物区 ROI、怪血条框、瞄准准星)" },
-            { "id": "ObserveOnly", "display_title": "ObserveOnly (纯观察模式：零键鼠输入，实时验证血蓝与怪物检测)" }
+            { "id": "Overlay", "display_title": "Overlay (Slint 透明叠层：怪物区 ROI、怪血条框、瞄准准星)" },
+            { "id": "ObserveOnly", "display_title": "ObserveOnly (纯观察模式：零键鼠输入，实时验证怪物检测)" }
           ],
-          "description": "在 Slint 透明穿透窗口上实时叠加血条/蓝条/中心过场/怪物区 ROI 框、敌方血条分类框、主目标躯干准星与走打预览，支持与导航叠层多图层同时显示"
+          "description": "在 Slint 透明穿透窗口上实时叠加怪物区 ROI 框、敌方血条分类框、主目标躯干准星与走打预览，支持与导航叠层多图层同时显示"
         }
       ],
       "output_type": "Object"
+    },
+    {
+      "tag": "GameHudStatus",
+      "display_name": "游戏血蓝状态检测 (GameHudStatus)",
+      "icon": "❤️",
+      "platforms": "All",
+      "description": "工业级纯视觉 HUD 状态感知与后台非阻塞守护（专为 PoE2 / 暗黑 / 最后纪元 / MMO 优化）：内置后台高频轮询守护与 AsyncCallback/SyncCallback 事件回调（不阻塞 GameCombatLoop / 探索主流程），支持 HSV 避高光圆球液面扫描、青色外弧护盾 (ES) 采样、静态框体锚点防遮挡门禁、切屏保护、时序中值滤波、药瓶充能检测及按键/子流程双模自动触发",
+      "keywords": ["game", "hud", "hp", "mana", "es", "shield", "ward", "flask", "potion", "poe2", "diablo", "lastepoch", "daemon", "monitor", "血量", "蓝量", "魔力", "护盾", "喝药", "药水", "状态检测", "后台守护"],
+      "supported_action_modes": ["async_callback", "sync_callback"],
+      "default_action_mode": "async_callback",
+      "supported_callback_events": [
+        {
+          "id": "OnTriggerOrDeath",
+          "display_name": "OnTriggerOrDeath (触发自动动作或检测到死亡时 · 推荐)",
+          "description": "当内置触发动作生效或检测到角色死亡边沿时回调子流程"
+        },
+        {
+          "id": "OnStateChange",
+          "display_name": "OnStateChange (触发/死亡/门禁或药瓶状态变化/血蓝波动≥5%)",
+          "description": "当触发动作、死亡、门禁/药瓶状态翻转或血/蓝/盾波动达到 5% 时回调子流程"
+        },
+        {
+          "id": "EveryTick",
+          "display_name": "EveryTick (每次后台轮询都回调子节点)",
+          "description": "每次后台轮询采样完成后均回调子流程"
+        }
+      ],
+      "default_callback_event": "OnTriggerOrDeath",
+      "is_event_listener": true,
+      "header_toolbar": [
+        {
+          "id": "spy_window",
+          "label": "",
+          "icon": "🎯",
+          "tooltip": "探测目标游戏窗口（自动提取并填写 window_title）",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true
+          },
+          "execution": {
+            "kind": "host_tool",
+            "tool": "window_spy"
+          }
+        },
+        {
+          "id": "pick_hp_roi",
+          "label": "",
+          "icon": "🩸",
+          "tooltip": "框选血球/血条 ROI（写入 hp_roi，PoE2 建议连同右侧青色护盾弧一起框选）",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          },
+          "execution": {
+            "kind": "host_tool",
+            "tool": "measure_overlay",
+            "slot_bindings": {
+              "rect": "hp_roi"
+            },
+            "notify_backend_after": false
+          }
+        },
+        {
+          "id": "pick_mana_roi",
+          "label": "",
+          "icon": "💧",
+          "tooltip": "框选蓝球/蓝条 ROI（写入 mana_roi）",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          },
+          "execution": {
+            "kind": "host_tool",
+            "tool": "measure_overlay",
+            "slot_bindings": {
+              "rect": "mana_roi"
+            },
+            "notify_backend_after": false
+          }
+        },
+        {
+          "id": "pick_es_roi",
+          "label": "",
+          "icon": "🛡️",
+          "tooltip": "框选独立护盾 ROI（写入 es_roi，仅 es_detect_mode = StandaloneRoi 时生效）",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          },
+          "execution": {
+            "kind": "host_tool",
+            "tool": "measure_overlay",
+            "slot_bindings": {
+              "rect": "es_roi"
+            },
+            "notify_backend_after": false
+          }
+        },
+        {
+          "id": "pick_hp_flask_roi",
+          "label": "",
+          "icon": "🧪",
+          "tooltip": "框选血瓶槽位 ROI（可选，用于检测 hp_flask_ready）",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          },
+          "execution": {
+            "kind": "host_tool",
+            "tool": "measure_overlay",
+            "slot_bindings": {
+              "rect": "hp_flask_roi"
+            },
+            "notify_backend_after": false
+          }
+        },
+        {
+          "id": "pick_mana_flask_roi",
+          "label": "",
+          "icon": "🔷",
+          "tooltip": "框选蓝瓶槽位 ROI（可选，用于检测 mana_flask_ready）",
+          "window_policy": {
+            "hide_main_window": true,
+            "ignore_global_hide_setting": true,
+            "focus_target_window_fields": ["window_title", "game_window_title"]
+          },
+          "execution": {
+            "kind": "host_tool",
+            "tool": "measure_overlay",
+            "slot_bindings": {
+              "rect": "mana_flask_roi"
+            },
+            "notify_backend_after": false
+          }
+        },
+        {
+          "id": "reset_hud_anchor",
+          "label": "",
+          "icon": "🔄",
+          "tooltip": "重置 HUD 锚点指纹（清空已锁定框体特征，下帧自动重锁）"
+        }
+      ],
+      "fields": [
+        {
+          "name": "window_title",
+          "display_name": "目标游戏窗口标题 (留空继承标定)",
+          "intrinsic_type": "String",
+          "group": "视口与 HUD 区域",
+          "default_type": "String",
+          "default_value": "",
+          "presets": [],
+          "field_toolbar_actions": [
+            {
+              "id": "spy_window",
+              "icon": "🎯",
+              "label": "",
+              "tooltip": "探测目标游戏窗口",
+              "enabled": true,
+              "window_policy": {
+                "hide_main_window": true,
+                "ignore_global_hide_setting": true
+              },
+              "execution": { "kind": "host_tool", "tool": "window_spy" }
+            }
+          ],
+          "description": "可选覆盖目标游戏窗口标题；留空自动继承 GameCalibrate 会话窗口"
+        },
+        {
+          "name": "hp_roi",
+          "display_name": "血球/血条区域 ROI [x, y, w, h]",
+          "intrinsic_type": "Rect",
+          "group": "视口与 HUD 区域",
+          "default_type": "Rect",
+          "default_value": "[0, 0, 0, 0]",
+          "presets": ["[0, 0, 0, 0]"],
+          "description": "血量球/血条在游戏视口内的区域 [x, y, w, h] 或归一化比例 [0..1]；[0, 0, 0, 0] 自动继承当前游戏预设，也可点击顶部 🩸 按钮直接拉框"
+        },
+        {
+          "name": "mana_roi",
+          "display_name": "蓝球/蓝条区域 ROI [x, y, w, h]",
+          "intrinsic_type": "Rect",
+          "group": "视口与 HUD 区域",
+          "default_type": "Rect",
+          "default_value": "[0, 0, 0, 0]",
+          "presets": ["[0, 0, 0, 0]"],
+          "description": "魔力球/能量条区域 [x, y, w, h] 或归一化比例 [0..1]；[0, 0, 0, 0] 自动继承当前游戏预设，也可点击顶部 💧 按钮直接拉框"
+        },
+        {
+          "name": "es_roi",
+          "display_name": "独立护盾区域 ROI [x, y, w, h]",
+          "intrinsic_type": "Rect",
+          "group": "视口与 HUD 区域",
+          "visible_if": {
+            "field": "es_detect_mode",
+            "one_of": ["StandaloneRoi"]
+          },
+          "default_type": "Rect",
+          "default_value": "[0, 0, 0, 0]",
+          "presets": ["[0, 0, 0, 0]"],
+          "description": "当 es_detect_mode = StandaloneRoi 时生效的独立护盾区域 [x, y, w, h]，可点击顶部 🛡️ 按钮拉框"
+        },
+        {
+          "name": "hud_layout",
+          "display_name": "HUD 血蓝形态",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameHudLayout",
+          "group": "视口与 HUD 区域",
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "PoE2DualOrb", "ArpgDualOrb", "HorizontalBar"],
+          "preset_items": [
+            { "id": "Auto", "display_title": "Auto (跟随游戏预设)" },
+            { "id": "PoE2DualOrb", "display_title": "PoE2DualOrb (双球 + 外弧青盾)" },
+            { "id": "ArpgDualOrb", "display_title": "ArpgDualOrb (双球 + 球内紫盾)" },
+            { "id": "HorizontalBar", "display_title": "HorizontalBar (横向血蓝条)" }
+          ],
+          "description": "Auto (继承当前游戏预设) / PoE2DualOrb (PoE2 抗高光双球 + 右侧青色 ES 护盾弧) / ArpgDualOrb (通用 ARPG 双球) / HorizontalBar (横向血蓝条)"
+        },
+        {
+          "name": "detect_hp",
+          "display_name": "启用血量检测 (HP)",
+          "intrinsic_type": "Boolean",
+          "group": "检测通道配置",
+          "default_type": "Boolean",
+          "default_value": "true",
+          "presets": ["true", "false"],
+          "description": "默认 true；CI 1血纯护盾流派可设为 false 跳过红球扫描与低血触发（若 es_detect_mode 仍在血球外围则仍会自动按需截取 hp_roi 仅扫描护盾）"
+        },
+        {
+          "name": "detect_mana",
+          "display_name": "启用魔力检测 (Mana)",
+          "intrinsic_type": "Boolean",
+          "group": "检测通道配置",
+          "default_type": "Boolean",
+          "default_value": "true",
+          "presets": ["true", "false"],
+          "description": "默认 true；血魔法 / 无蓝流派可设为 false 跳过 mana_roi 截图与低蓝判断"
+        },
+        {
+          "name": "es_detect_mode",
+          "display_name": "护盾检测模式 (ES / Ward)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameHudEsDetectMode",
+          "group": "检测通道配置",
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "Off", "HpOuterArc", "HpOverlay", "ManaOuterArc", "ManaOverlay", "StandaloneRoi"],
+          "preset_items": [
+            { "id": "Auto", "display_title": "Auto (跟随 HUD 形态默认)" },
+            { "id": "Off", "display_title": "Off (关闭护盾检测 · 纯血/纯护甲流派)" },
+            { "id": "HpOuterArc", "display_title": "HpOuterArc (血球外围青色护盾弧 · PoE2/CI)" },
+            { "id": "HpOverlay", "display_title": "HpOverlay (血球内部护盾/结界覆层 · PoE1/最后纪元)" },
+            { "id": "ManaOuterArc", "display_title": "ManaOuterArc (蓝球外围护盾弧 · 扩展保留)" },
+            { "id": "ManaOverlay", "display_title": "ManaOverlay (蓝球内部护盾覆层 · PoE1 异能魔力)" },
+            { "id": "StandaloneRoi", "display_title": "StandaloneRoi (独立护盾 ROI 区域)" }
+          ],
+          "description": "控制是否检测护盾以及护盾渲染位置：纯护甲选 Off；PoE2 默认/CI 选 HpOuterArc；PoE1 异能魔力可选 ManaOverlay；独立盾条选 StandaloneRoi"
+        },
+        {
+          "name": "primary_vital",
+          "display_name": "主生存池判定 (vital_percent / 死亡与急降)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameHudPrimaryVital",
+          "group": "检测通道配置",
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "Hp", "Es", "HpAndEs", "Mana"],
+          "preset_items": [
+            { "id": "Auto", "display_title": "Auto (自动：启HP用HP，禁HP启ES切为ES)" },
+            { "id": "Hp", "display_title": "Hp (生命值为主生存池)" },
+            { "id": "Es", "display_title": "Es (护盾为主生存池 · CI 纯盾)" },
+            { "id": "HpAndEs", "display_title": "HpAndEs (血量 + 护盾复合有效生存)" },
+            { "id": "Mana", "display_title": "Mana (魔力为主生存池 · MoM 心灵升华)" }
+          ],
+          "description": "决定归一化 vital_percent、死亡前置判定与突发骤降快通的主资源池，便于通用子流程跨流派复用 ${hud.vital_percent}"
+        },
+        {
+          "name": "monitor_mode",
+          "display_name": "运行监控模式",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameHudMonitorMode",
+          "group": "运行控制",
+          "default_type": "Enum",
+          "default_value": "Background",
+          "presets": ["Background", "SingleShot"],
+          "preset_items": [
+            { "id": "Background", "display_title": "Background (后台非阻塞守护 · 默认，不阻塞战斗/寻路)" },
+            { "id": "SingleShot", "display_title": "SingleShot (单次快照采样 · 不启动后台守护)" }
+          ],
+          "description": "Background (默认：立即返回首帧并在后台线程按 poll_interval_ms 持续盯血蓝自动喝药与派发子节点回调，不阻塞主流程) / SingleShot (单次采样后直接结束)"
+        },
+        {
+          "name": "poll_interval_ms",
+          "display_name": "后台轮询间隔 (ms)",
+          "intrinsic_type": "Integer",
+          "group": "运行控制",
+          "visible_if": {
+            "field": "monitor_mode",
+            "one_of": ["Background"]
+          },
+          "default_type": "Number",
+          "default_value": "40",
+          "presets": ["25", "40", "80", "150", "500"],
+          "description": "后台守护线程抓帧与评估的时间间隔（毫秒，范围 16 ~ 60000，默认 40ms 即 25Hz 高频响应）"
+        },
+        {
+          "name": "duration_sec",
+          "display_name": "守护维持时长 (秒，0=持续直至停止)",
+          "intrinsic_type": "Integer",
+          "group": "运行控制",
+          "visible_if": {
+            "field": "monitor_mode",
+            "one_of": ["Background"]
+          },
+          "default_type": "Number",
+          "default_value": "0",
+          "presets": ["0", "30", "60", "300", "600"],
+          "description": "后台守护运行的总时长上限（秒）：0 表示持续运行直至流程停止或被替换，正数表示运行指定秒数后自动停止（与 GameCombatLoop 习惯一致）"
+        },
+        {
+          "name": "require_foreground",
+          "display_name": "仅游戏前台生效 (切屏防误触)",
+          "intrinsic_type": "Boolean",
+          "group": "工业级防误触与滤波",
+          "default_type": "Boolean",
+          "default_value": "true",
+          "presets": ["true", "false"],
+          "description": "开启后，当游戏窗口不在前台（如 Alt+Tab 切屏）时直接返回 hud_valid=false，杜绝切屏误按药水"
+        },
+        {
+          "name": "enable_anchor_guard",
+          "display_name": "启用 HUD 锚点防遮挡门禁",
+          "intrinsic_type": "Boolean",
+          "group": "工业级防误触与滤波",
+          "default_type": "Boolean",
+          "default_value": "true",
+          "presets": ["true", "false"],
+          "description": "自动锁定血球外框/雕像静态结构指纹并计算 NCC 相似度，打开背包、天赋树、NPC 交易、ESC 菜单或图文过图时自动输出 hud_valid=false"
+        },
+        {
+          "name": "anchor_threshold",
+          "display_name": "HUD 锚点相似度阈值 (0.20 ~ 0.95)",
+          "intrinsic_type": "Real",
+          "group": "工业级防误触与滤波",
+          "visible_if": {
+            "field": "enable_anchor_guard",
+            "one_of": ["true"]
+          },
+          "default_type": "Real",
+          "default_value": "0.60",
+          "presets": ["0.50", "0.60", "0.70"],
+          "description": "HUD 静态边框锚点 NCC 相似度门限，低于此值视为 HUD 被遮挡或处于非战斗界面"
+        },
+        {
+          "name": "smoothing_window",
+          "display_name": "时序中值滤波窗口 (帧数 1 ~ 7)",
+          "intrinsic_type": "Integer",
+          "group": "工业级防误触与滤波",
+          "default_type": "Number",
+          "default_value": "3",
+          "presets": ["1", "3", "5"],
+          "description": "跨调用滚动中值滤波帧数（默认 3 帧抗单帧技能闪光毛刺，突发骤降自动启用 2 帧急降快通通道；填 1 关闭平滑）"
+        },
+        {
+          "name": "enable_auto_trigger",
+          "display_name": "启用内置低血/低魔触发 (按键或子流程)",
+          "intrinsic_type": "Boolean",
+          "group": "自动触发 (按键 / 子流程)",
+          "default_type": "Boolean",
+          "default_value": "false",
+          "presets": ["false", "true"],
+          "description": "默认 false 为纯感知节点；开启后支持为血/蓝/护盾分别配置按键或 subflow:子流程名，自带独立非阻塞冷却与门禁保护"
+        },
+        {
+          "name": "hp_threshold",
+          "display_name": "低血触发阈值 (%)",
+          "intrinsic_type": "Real",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "Real",
+          "default_value": "55",
+          "presets": ["40", "55", "70"],
+          "description": "当 hp_percent 低于此百分比时触发 hp_trigger"
+        },
+        {
+          "name": "hp_trigger",
+          "display_name": "低血触发动作 (按键如 1，或 subflow:子流程名)",
+          "intrinsic_type": "String",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "String",
+          "default_value": "",
+          "presets": ["1", "Q", "subflow:heal_subflow"],
+          "description": "留空禁用；填按键（如 1 / Q / Ctrl+1）直接按键，填 subflow:子流程名（或 @子流程名）则调起对应子流程并注入 hud 变量"
+        },
+        {
+          "name": "hp_cooldown_ms",
+          "display_name": "血量触发独立冷却 (ms)",
+          "intrinsic_type": "Integer",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "Number",
+          "default_value": "1500",
+          "presets": ["800", "1500", "2500"],
+          "description": "血量通道非阻塞冷却时间（毫秒），不影响蓝量与护盾通道检测"
+        },
+        {
+          "name": "mana_threshold",
+          "display_name": "低魔触发阈值 (%)",
+          "intrinsic_type": "Real",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "Real",
+          "default_value": "30",
+          "presets": ["20", "30", "50"],
+          "description": "当 mana_percent 低于此百分比时触发 mana_trigger"
+        },
+        {
+          "name": "mana_trigger",
+          "display_name": "低魔触发动作 (按键如 2，或 subflow:子流程名)",
+          "intrinsic_type": "String",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "String",
+          "default_value": "",
+          "presets": ["2", "E", "subflow:mana_subflow"],
+          "description": "留空禁用；填按键（如 2）或 subflow:子流程名"
+        },
+        {
+          "name": "mana_cooldown_ms",
+          "display_name": "魔力触发独立冷却 (ms)",
+          "intrinsic_type": "Integer",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "Number",
+          "default_value": "1500",
+          "presets": ["800", "1500", "2500"],
+          "description": "魔力通道非阻塞冷却时间（毫秒）"
+        },
+        {
+          "name": "es_threshold",
+          "display_name": "低护盾触发阈值 (%)",
+          "intrinsic_type": "Real",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "Real",
+          "default_value": "20",
+          "presets": ["15", "20", "35"],
+          "description": "当 es_percent 低于此百分比时触发 es_trigger"
+        },
+        {
+          "name": "es_trigger",
+          "display_name": "低护盾触发动作 (按键如 Space，或 subflow:子流程名)",
+          "intrinsic_type": "String",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "String",
+          "default_value": "",
+          "presets": ["", "Space", "subflow:escape_subflow"],
+          "description": "留空禁用；填按键（如 Space）或 subflow:子流程名"
+        },
+        {
+          "name": "es_cooldown_ms",
+          "display_name": "护盾触发独立冷却 (ms)",
+          "intrinsic_type": "Integer",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "Number",
+          "default_value": "2000",
+          "presets": ["1000", "2000", "3000"],
+          "description": "护盾通道非阻塞冷却时间（毫秒）"
+        },
+        {
+          "name": "emergency_hp_threshold",
+          "display_name": "紧急低血快通阈值 (%)",
+          "intrinsic_type": "Real",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "Real",
+          "default_value": "30",
+          "presets": ["25", "30", "40"],
+          "description": "当血量低于此紧急阈值或骤降速度 >= 60%/s 时，血量冷却自动缩短至 emergency_cooldown_ms"
+        },
+        {
+          "name": "emergency_cooldown_ms",
+          "display_name": "紧急低血短冷却 (ms)",
+          "intrinsic_type": "Integer",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "Number",
+          "default_value": "350",
+          "presets": ["250", "350", "500"],
+          "description": "紧急低血 / 突发骤降时的血药最小重试间隔（毫秒）"
+        },
+        {
+          "name": "input_driver",
+          "display_name": "按键触发驱动模式",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameHudTriggerDriver",
+          "group": "自动触发 (按键 / 子流程)",
+          "visible_if": {
+            "field": "enable_auto_trigger",
+            "one_of": ["true"]
+          },
+          "default_type": "Enum",
+          "default_value": "Auto",
+          "presets": ["Auto", "Software", "Hardware"],
+          "preset_items": [
+            { "id": "Auto", "display_title": "Auto (已连 KMBox 走硬件，否则软件)" },
+            { "id": "Software", "display_title": "Software (软件键盘输入)" },
+            { "id": "Hardware", "display_title": "Hardware (仅 KMBox / Makcu 硬件，不降级软件)" }
+          ],
+          "description": "直接按键触发时使用的底层输入驱动模式"
+        },
+        {
+          "name": "hp_flask_roi",
+          "display_name": "血瓶槽位 ROI [x, y, w, h] (可选)",
+          "intrinsic_type": "Rect",
+          "group": "药瓶充能监测 (可选)",
+          "is_advanced": true,
+          "default_type": "Rect",
+          "default_value": "[0, 0, 0, 0]",
+          "presets": ["[0, 0, 0, 0]"],
+          "description": "可选框选血瓶图标槽位，自动检测瓶内红色液体输出 hp_flask_ready；保持 [0, 0, 0, 0] 不检测"
+        },
+        {
+          "name": "mana_flask_roi",
+          "display_name": "蓝瓶槽位 ROI [x, y, w, h] (可选)",
+          "intrinsic_type": "Rect",
+          "group": "药瓶充能监测 (可选)",
+          "is_advanced": true,
+          "default_type": "Rect",
+          "default_value": "[0, 0, 0, 0]",
+          "presets": ["[0, 0, 0, 0]"],
+          "description": "可选框选蓝瓶图标槽位，自动检测瓶内蓝色液体输出 mana_flask_ready；保持 [0, 0, 0, 0] 不检测"
+        },
+        {
+          "name": "debug_overlay",
+          "display_name": "实时 HUD 调试叠加层 (Debug Overlay)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameHudDebugOverlayMode",
+          "group": "可视化调试",
+          "default_type": "Enum",
+          "default_value": "Off",
+          "presets": ["Off", "Overlay"],
+          "preset_items": [
+            { "id": "Off", "display_title": "Off (关闭)" },
+            { "id": "Overlay", "display_title": "Overlay (实时透明叠层：显示血蓝 ROI 框与实时液面读数)" }
+          ],
+          "description": "在透明穿透叠层实时可视化血/蓝 ROI 对齐情况与实时百分比读数（零键鼠操作）"
+        }
+      ],
+      "output_type": "GameHudStatus"
     },
     {
       "tag": "GameLootPicker",

@@ -53,21 +53,285 @@
     },
     "GameCombatLoop": {
       "display_name": "Boucle de combat automatisée (GameCombatLoop)",
-      "description": "Surveille PV/Mana du HUD et détection ennemie (barres de vie CV, YOLO ONNX ou fusion Hybride) avec visée automatique, déclenchement conditionnel, potions, ROI personnalisables et overlay de débogage",
+      "description": "Détection ennemie ciblée (barres de vie CV, YOLO ONNX ou fusion Hybride) avec visée automatique, déclenchement conditionnel, rotation de sorts et overlay de débogage (HUD découplé vers GameHudStatus)",
       "presets": {
         "StandAndCast": "StandAndCast (Statique et sorts)",
         "StutterStep": "StutterStep (Attaque en mouvement)",
-        "Auto": "Auto (Hériter du profil actif)",
-        "ArpgDualOrb": "ArpgDualOrb (Orbes circulaires verticaux)",
-        "HorizontalBar": "HorizontalBar (Barres horizontales)",
         "Off": "Off (Désactivé)",
-        "Overlay": "Overlay (ROI HUD/Monstres, boîtes ennemies et réticule en direct)",
+        "Overlay": "Overlay (ROI Monstres, boîtes ennemies et réticule en direct)",
         "ObserveOnly": "ObserveOnly (Observation seule, aucune entrée clavier/souris)",
         "HealthBarRed": "HealthBarRed (Barres rouges · Lancer si ennemi détecté & visée auto)",
         "HealthBarMulti": "HealthBarMulti (Normal/Élite/Boss · Priorité Élite/Boss)",
         "YoloOnnx": "YoloOnnx (Modèle YOLO ONNX · sans barre de vie, idéal pour Last Epoch / PoE)",
         "Hybrid": "Hybrid (Fusion YOLO + barres de vie · Recommandé, repli CV sans modèle)",
         "DetectOnly": "DetectOnly (Détection et affichage uniquement, fusionne YOLO+CV si modèle présent)"
+      }
+    },
+    "GameHudStatus": {
+      "display_name": "Détection d'état HUD (GameHudStatus)",
+      "description": "Perception visuelle industrielle du HUD (orbes HSV anti-reflets, arc ES cyan PoE2, garde d'occultation par ancre NCC, vérification premier-plan et filtre médian)",
+      "callback_events": {
+        "OnTriggerOrDeath": {
+          "display_name": "OnTriggerOrDeath (Lors d'un déclenchement ou décès · Recommandé)",
+          "description": "Appelle le sous-flux lorsqu'un déclencheur intégré agit ou qu'un décès est détecté"
+        },
+        "OnStateChange": {
+          "display_name": "OnStateChange (Changement d'état ou variation >=5%)",
+          "description": "Appelle le sous-flux lors d'un déclenchement, décès, changement de garde/flacon ou variation >=5%"
+        },
+        "EveryTick": {
+          "display_name": "EveryTick (À chaque cycle d'interrogation)",
+          "description": "Appelle le sous-flux après chaque échantillonnage en arrière-plan"
+        }
+      },
+      "header_toolbar": {
+        "spy_window": {
+          "tooltip": "Espionner la fenêtre du jeu (remplit automatiquement window_title)"
+        },
+        "pick_hp_roi": {
+          "tooltip": "Sélectionner la ROI PV (écrit hp_roi)"
+        },
+        "pick_mana_roi": {
+          "tooltip": "Sélectionner la ROI Mana (écrit mana_roi)"
+        },
+        "pick_es_roi": {
+          "tooltip": "Sélectionner la ROI ES dédiée (écrit es_roi, uniquement pour StandaloneRoi)"
+        },
+        "pick_hp_flask_roi": {
+          "tooltip": "Sélectionner la ROI flacon de vie (optionnel, détecte hp_flask_ready)"
+        },
+        "pick_mana_flask_roi": {
+          "tooltip": "Sélectionner la ROI flacon de mana (optionnel, détecte mana_flask_ready)"
+        },
+        "reset_hud_anchor": {
+          "tooltip": "Réinitialiser l'empreinte d'ancre HUD (reverrouille à l'image suivante)"
+        }
+      },
+      "presets": {
+        "Auto": "Auto (Hériter du profil actif)",
+        "PoE2DualOrb": "PoE2DualOrb (Orbes + Arc ES cyan)",
+        "ArpgDualOrb": "ArpgDualOrb (Orbes + Garde violette)",
+        "HorizontalBar": "HorizontalBar (Barres horizontales)",
+        "Background": "Background (Daemon arrière-plan non bloquant · Défaut)",
+        "SingleShot": "SingleShot (Échantillon unique sans daemon)",
+        "OnTriggerOrDeath": "OnTriggerOrDeath (Lors d'un déclenchement ou décès · Recommandé)",
+        "OnStateChange": "OnStateChange (Changement d'état ou variation >=5%)",
+        "EveryTick": "EveryTick (À chaque cycle d'interrogation)",
+        "Software": "Software (Saisie clavier logicielle)",
+        "Hardware": "Hardware (Matériel KMBox / Makcu uniquement)",
+        "Off": "Off (Désactivé)",
+        "Overlay": "Overlay (Overlay HUD en direct)",
+        "HpOuterArc": "HpOuterArc (Arc ES cyan externe sur orbe de vie · PoE2/CI)",
+        "HpOverlay": "HpOverlay (Superposition ES/Garde sur orbe de vie · PoE1/LE)",
+        "ManaOuterArc": "ManaOuterArc (Arc ES externe sur orbe de mana · Réservé)",
+        "ManaOverlay": "ManaOverlay (Superposition ES sur orbe de mana · PoE1 EB)",
+        "StandaloneRoi": "StandaloneRoi (ROI ES dédiée)",
+        "Hp": "Hp (Vie comme réserve principale)",
+        "Es": "Es (Bouclier d'énergie principal · CI)",
+        "HpAndEs": "HpAndEs (Réserve combinée Vie + ES)",
+        "Mana": "Mana (Mana comme réserve principale · MoM)"
+      },
+      "fields": {
+        "window_title": {
+          "display_name": "Titre de la fenêtre du jeu (Vide = hériter calibration)",
+          "group": "Fenêtre et zones HUD",
+          "description": "Surcharge optionnelle du titre de fenêtre ; laisser vide pour hériter de GameCalibrate",
+          "field_toolbar_actions": {
+            "spy_window": {
+              "tooltip": "Espionner la fenêtre du jeu"
+            }
+          }
+        },
+        "hp_roi": {
+          "display_name": "Zone ROI Orbe/Barre PV [x, y, w, h]",
+          "group": "Fenêtre et zones HUD",
+          "description": "Rectangle PV [x, y, w, h] ; [0, 0, 0, 0] hérite du profil de jeu actif"
+        },
+        "mana_roi": {
+          "display_name": "Zone ROI Orbe/Barre Mana [x, y, w, h]",
+          "group": "Fenêtre et zones HUD",
+          "description": "Rectangle Mana [x, y, w, h] ; [0, 0, 0, 0] hérite du profil de jeu actif"
+        },
+        "es_roi": {
+          "display_name": "Zone ROI ES dédiée [x, y, w, h]",
+          "group": "Fenêtre et zones HUD",
+          "description": "Rectangle bouclier d'énergie dédié [x, y, w, h] lorsque es_detect_mode = StandaloneRoi"
+        },
+        "hud_layout": {
+          "display_name": "Disposition HUD",
+          "group": "Fenêtre et zones HUD",
+          "description": "Disposition visuelle du HUD pour PV, Mana et Bouclier",
+          "presets": {
+            "Auto": "Auto (Hériter du profil actif)",
+            "PoE2DualOrb": "PoE2DualOrb (Orbes + Arc ES cyan)",
+            "ArpgDualOrb": "ArpgDualOrb (Orbes + Garde violette)",
+            "HorizontalBar": "HorizontalBar (Barres horizontales)"
+          }
+        },
+        "detect_hp": {
+          "display_name": "Activer la détection PV (HP)",
+          "group": "Canaux de détection",
+          "description": "true par défaut ; mettre à false pour les builds CI 1 PV"
+        },
+        "detect_mana": {
+          "display_name": "Activer la détection Mana (Mana)",
+          "group": "Canaux de détection",
+          "description": "true par défaut ; mettre à false pour les builds sans mana"
+        },
+        "es_detect_mode": {
+          "display_name": "Mode de détection du bouclier (ES / Ward)",
+          "group": "Canaux de détection",
+          "description": "Contrôle si et où le bouclier d'énergie est échantillonné",
+          "presets": {
+            "Auto": "Auto (Défaut selon la disposition HUD)",
+            "Off": "Off (Désactivé · PV/Armure purs)",
+            "HpOuterArc": "HpOuterArc (Arc ES cyan externe sur orbe de vie · PoE2/CI)",
+            "HpOverlay": "HpOverlay (Superposition ES/Garde sur orbe de vie · PoE1/LE)",
+            "ManaOuterArc": "ManaOuterArc (Arc ES externe sur orbe de mana · Réservé)",
+            "ManaOverlay": "ManaOverlay (Superposition ES sur orbe de mana · PoE1 EB)",
+            "StandaloneRoi": "StandaloneRoi (ROI ES dédiée)"
+          }
+        },
+        "primary_vital": {
+          "display_name": "Réserve vitale principale (vital_percent / Décès)",
+          "group": "Canaux de détection",
+          "description": "Réserve principale pour vital_percent, la détection de décès et les chutes brutales",
+          "presets": {
+            "Auto": "Auto (PV si actif, sinon ES si activé)",
+            "Hp": "Hp (Vie comme réserve principale)",
+            "Es": "Es (Bouclier d'énergie principal · CI)",
+            "HpAndEs": "HpAndEs (Réserve combinée Vie + ES)",
+            "Mana": "Mana (Mana comme réserve principale · MoM)"
+          }
+        },
+        "monitor_mode": {
+          "display_name": "Mode de surveillance",
+          "group": "Contrôle d'exécution",
+          "description": "Background lance un daemon non bloquant ; SingleShot effectue une seule mesure",
+          "presets": {
+            "Background": "Background (Daemon arrière-plan non bloquant · Défaut)",
+            "SingleShot": "SingleShot (Échantillon unique sans daemon)"
+          }
+        },
+        "poll_interval_ms": {
+          "display_name": "Intervalle d'interrogation arrière-plan (ms)",
+          "group": "Contrôle d'exécution",
+          "description": "Intervalle de capture du daemon en millisecondes (16 ~ 60000, défaut 40ms)"
+        },
+        "duration_sec": {
+          "display_name": "Durée du daemon (sec, 0 = jusqu'à l'arrêt)",
+          "group": "Contrôle d'exécution",
+          "description": "Durée maximale en secondes (0 continue jusqu'à l'arrêt du flux)"
+        },
+        "require_foreground": {
+          "display_name": "Exiger le jeu au premier plan (Anti-Alt-Tab)",
+          "group": "Protection anti-occultation et filtrage",
+          "description": "Renvoie hud_valid=false si la fenêtre du jeu n'est pas au premier plan"
+        },
+        "enable_anchor_guard": {
+          "display_name": "Activer la garde d'occultation par ancre HUD",
+          "group": "Protection anti-occultation et filtrage",
+          "description": "Verrouille l'empreinte NCC du cadre HUD pour ignorer menus et inventaire"
+        },
+        "anchor_threshold": {
+          "display_name": "Seuil de similarité NCC d'ancre HUD (0.20 ~ 0.95)",
+          "group": "Protection anti-occultation et filtrage",
+          "description": "Seuil NCC minimal pour considérer le HUD visible (sinon hud_valid=false)"
+        },
+        "smoothing_window": {
+          "display_name": "Fenêtre de filtre médian temporel (1 ~ 7 images)",
+          "group": "Protection anti-occultation et filtrage",
+          "description": "Taille de fenêtre médiane glissante en images (défaut 3 ; 1 désactive le lissage)"
+        },
+        "enable_auto_trigger": {
+          "display_name": "Activer le déclencheur intégré PV/Mana bas (Touche / Sous-flux)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "false par défaut ; activer pour associer touches ou subflow:<nom>"
+        },
+        "hp_threshold": {
+          "display_name": "Seuil de déclenchement PV bas (%)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Déclenche hp_trigger lorsque hp_percent passe sous ce seuil"
+        },
+        "hp_trigger": {
+          "display_name": "Action PV bas (Touche ex. 1, ou subflow:nom)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Vide pour désactiver ; indiquer une touche ou subflow:<nom>"
+        },
+        "hp_cooldown_ms": {
+          "display_name": "Recharge indépendante PV (ms)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Délai de recharge non bloquant pour le canal PV en millisecondes"
+        },
+        "mana_threshold": {
+          "display_name": "Seuil de déclenchement Mana bas (%)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Déclenche mana_trigger lorsque mana_percent passe sous ce seuil"
+        },
+        "mana_trigger": {
+          "display_name": "Action Mana bas (Touche ex. 2, ou subflow:nom)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Vide pour désactiver ; indiquer une touche ou subflow:<nom>"
+        },
+        "mana_cooldown_ms": {
+          "display_name": "Recharge indépendante Mana (ms)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Délai de recharge non bloquant pour le canal Mana en millisecondes"
+        },
+        "es_threshold": {
+          "display_name": "Seuil de déclenchement ES bas (%)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Déclenche es_trigger lorsque es_percent passe sous ce seuil"
+        },
+        "es_trigger": {
+          "display_name": "Action ES bas (Touche ex. Space, ou subflow:nom)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Vide pour désactiver ; indiquer une touche ou subflow:<nom>"
+        },
+        "es_cooldown_ms": {
+          "display_name": "Recharge indépendante ES (ms)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Délai de recharge non bloquant pour le canal ES en millisecondes"
+        },
+        "emergency_hp_threshold": {
+          "display_name": "Seuil d'urgence PV bas (%)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Réduit la recharge PV à emergency_cooldown_ms sous ce seuil ou chute >= 60%/s"
+        },
+        "emergency_cooldown_ms": {
+          "display_name": "Recharge courte d'urgence PV (ms)",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Intervalle minimal de relance en urgence en millisecondes"
+        },
+        "input_driver": {
+          "display_name": "Pilote de saisie clavier",
+          "group": "Déclenchement auto (Touche / Sous-flux)",
+          "description": "Pilote matériel ou logiciel utilisé pour l'envoi de touches",
+          "presets": {
+            "Auto": "Auto (Matériel KMBox si connecté, sinon logiciel)",
+            "Software": "Software (Saisie clavier logicielle)",
+            "Hardware": "Hardware (Matériel KMBox / Makcu uniquement)"
+          }
+        },
+        "hp_flask_roi": {
+          "display_name": "ROI Emplacement flacon PV [x, y, w, h] (Optionnel)",
+          "group": "Détection de charge des flacons (Optionnel)",
+          "description": "Zone optionnelle pour détecter hp_flask_ready ([0, 0, 0, 0] désactivé)"
+        },
+        "mana_flask_roi": {
+          "display_name": "ROI Emplacement flacon Mana [x, y, w, h] (Optionnel)",
+          "group": "Détection de charge des flacons (Optionnel)",
+          "description": "Zone optionnelle pour détecter mana_flask_ready ([0, 0, 0, 0] désactivé)"
+        },
+        "debug_overlay": {
+          "display_name": "Overlay de débogage HUD en direct",
+          "group": "Débogage visuel",
+          "description": "Affiche en superposition transparente les zones ROI PV/Mana et les pourcentages",
+          "presets": {
+            "Off": "Off (Désactivé)",
+            "Overlay": "Overlay (Overlay HUD en direct : cadres ROI et mesures)"
+          }
+        }
       }
     },
     "GameLootPicker": {

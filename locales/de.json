@@ -53,21 +53,285 @@
     },
     "GameCombatLoop": {
       "display_name": "Automatisierter Kampfschleife (GameCombatLoop)",
-      "description": "Überwacht HUD-HP/Mana und Gegnererkennung (Lebensbalken-CV, YOLO ONNX oder Hybrid-Fusion) mit automatischem Zielen, Ziel-Gating, Trankauslösung, anpassbaren ROIs und Live-Debug-Overlay",
+      "description": "Fokussierte Gegnererkennung (Lebensbalken-CV, YOLO ONNX oder Hybrid-Fusion) mit automatischem Zielen, Ziel-Gating, Fertigkeitsrotation und Live-Debug-Overlay (HUD-Vitalwerte in GameHudStatus entkoppelt)",
       "presets": {
         "StandAndCast": "StandAndCast (Stehen & Zaubern)",
         "StutterStep": "StutterStep (Schritt-für-Schritt-Kampf)",
-        "Auto": "Auto (Spielprofil übernehmen)",
-        "ArpgDualOrb": "ArpgDualOrb (Vertikale Kugeln)",
-        "HorizontalBar": "HorizontalBar (Horizontale Balken)",
         "Off": "Off (Aus)",
-        "Overlay": "Overlay (Live-HUD/Monster-ROIs, Gegnerboxen & Fadenkreuz)",
+        "Overlay": "Overlay (Live-Monster-ROI, Gegnerboxen & Fadenkreuz)",
         "ObserveOnly": "ObserveOnly (Nur beobachten, keine Tastatur-/Mauseingaben)",
         "HealthBarRed": "HealthBarRed (Rote Gegnerbalken · Zaubern bei Sicht & Auto-Aim)",
         "HealthBarMulti": "HealthBarMulti (Normal/Elite/Boss · Elite/Boss priorisieren)",
         "YoloOnnx": "YoloOnnx (YOLO-ONNX-Modell · ohne Lebensbalken, ideal für Last Epoch / PoE)",
         "Hybrid": "Hybrid (YOLO + Lebensbalken-Fusion · Empfohlen, CV-Fallback ohne Modell)",
         "DetectOnly": "DetectOnly (Nur Erkennung & Markierung, nutzt YOLO+CV falls vorhanden)"
+      }
+    },
+    "GameHudStatus": {
+      "display_name": "Spiel-HUD-Statuserkennung (GameHudStatus)",
+      "description": "Industrietaugliche visuelle HUD-Wahrnehmung (HSV-Blendungsfilter für Orbs, PoE2 Cyan-ES-Außenbogen, statischer Rahmen-NCC-Verdeckungsschutz, Vordergrundprüfung & Medianfilter)",
+      "callback_events": {
+        "OnTriggerOrDeath": {
+          "display_name": "OnTriggerOrDeath (Bei Auslösung oder Tod · Empfohlen)",
+          "description": "Ruft den Unterablauf auf, wenn eine automatische Aktion ausgelöst oder Tod erkannt wird"
+        },
+        "OnStateChange": {
+          "display_name": "OnStateChange (Bei Zustandswechsel oder >=5% Änderung)",
+          "description": "Ruft den Unterablauf bei Auslösung, Tod, Schutz-/Fläschchenwechsel oder >=5% Änderung auf"
+        },
+        "EveryTick": {
+          "display_name": "EveryTick (Bei jedem Abfrageintervall)",
+          "description": "Ruft den Unterablauf nach jeder Hintergrund-Abtastung auf"
+        }
+      },
+      "header_toolbar": {
+        "spy_window": {
+          "tooltip": "Ziel-Spielfenster erfassen (füllt window_title automatisch aus)"
+        },
+        "pick_hp_roi": {
+          "tooltip": "LP-Orb/Balken-ROI auswählen (schreibt hp_roi)"
+        },
+        "pick_mana_roi": {
+          "tooltip": "Mana-Orb/Balken-ROI auswählen (schreibt mana_roi)"
+        },
+        "pick_es_roi": {
+          "tooltip": "Separate ES-ROI auswählen (schreibt es_roi, nur bei StandaloneRoi)"
+        },
+        "pick_hp_flask_roi": {
+          "tooltip": "LP-Fläschchen-Slot-ROI auswählen (optional, für hp_flask_ready)"
+        },
+        "pick_mana_flask_roi": {
+          "tooltip": "Mana-Fläschchen-Slot-ROI auswählen (optional, für mana_flask_ready)"
+        },
+        "reset_hud_anchor": {
+          "tooltip": "HUD-Anker-Fingerabdruck zurücksetzen (nächster Frame sperrt neu)"
+        }
+      },
+      "presets": {
+        "Auto": "Auto (Spielprofil übernehmen)",
+        "PoE2DualOrb": "PoE2DualOrb (Orbs + äußerer Cyan-ES-Bogen)",
+        "ArpgDualOrb": "ArpgDualOrb (Orbs + innerer Violett-Ward)",
+        "HorizontalBar": "HorizontalBar (Horizontale Balken)",
+        "Background": "Background (Nicht-blockierender Hintergrund-Daemon · Standard)",
+        "SingleShot": "SingleShot (Einzelmessung ohne Hintergrund-Daemon)",
+        "OnTriggerOrDeath": "OnTriggerOrDeath (Bei Auslösung oder Tod · Empfohlen)",
+        "OnStateChange": "OnStateChange (Bei Zustandswechsel oder >=5% Änderung)",
+        "EveryTick": "EveryTick (Bei jedem Abfrageintervall)",
+        "Software": "Software (OS-Tastatureingabe)",
+        "Hardware": "Hardware (Nur KMBox / Makcu HID)",
+        "Off": "Off (Aus)",
+        "Overlay": "Overlay (Live-HUD-Overlay)",
+        "HpOuterArc": "HpOuterArc (Cyan-ES-Außenbogen am Lebens-Orb · PoE2/CI)",
+        "HpOverlay": "HpOverlay (Inneres ES/Ward-Overlay im Lebens-Orb · PoE1/LE)",
+        "ManaOuterArc": "ManaOuterArc (ES-Außenbogen am Mana-Orb · Reserviert)",
+        "ManaOverlay": "ManaOverlay (Inneres ES-Overlay im Mana-Orb · PoE1 EB)",
+        "StandaloneRoi": "StandaloneRoi (Eigene ES-ROI)",
+        "Hp": "Hp (Leben als Haupt-Pool)",
+        "Es": "Es (Energieschild als Haupt-Pool · CI)",
+        "HpAndEs": "HpAndEs (Kombinierter LP+ES-Pool)",
+        "Mana": "Mana (Mana als Haupt-Pool · MoM)"
+      },
+      "fields": {
+        "window_title": {
+          "display_name": "Ziel-Spielfenstertitel (Leer = Kalibrierung übernehmen)",
+          "group": "Viewport & HUD-Bereiche",
+          "description": "Optionale Überschreibung des Spielfenstertitels; leer übernimmt GameCalibrate",
+          "field_toolbar_actions": {
+            "spy_window": {
+              "tooltip": "Ziel-Spielfenster erfassen"
+            }
+          }
+        },
+        "hp_roi": {
+          "display_name": "LP-Orb/Balken-ROI [x, y, w, h]",
+          "group": "Viewport & HUD-Bereiche",
+          "description": "LP-Bereich [x, y, w, h]; [0, 0, 0, 0] übernimmt das aktive Spielprofil"
+        },
+        "mana_roi": {
+          "display_name": "Mana-Orb/Balken-ROI [x, y, w, h]",
+          "group": "Viewport & HUD-Bereiche",
+          "description": "Mana-Bereich [x, y, w, h]; [0, 0, 0, 0] übernimmt das aktive Spielprofil"
+        },
+        "es_roi": {
+          "display_name": "Eigene ES-ROI [x, y, w, h]",
+          "group": "Viewport & HUD-Bereiche",
+          "description": "Separater Energieschild-Bereich [x, y, w, h] für es_detect_mode = StandaloneRoi"
+        },
+        "hud_layout": {
+          "display_name": "HUD-Layout",
+          "group": "Viewport & HUD-Bereiche",
+          "description": "Visuelle HUD-Geometrie für Leben, Mana und Schild",
+          "presets": {
+            "Auto": "Auto (Spielprofil übernehmen)",
+            "PoE2DualOrb": "PoE2DualOrb (Orbs + äußerer Cyan-ES-Bogen)",
+            "ArpgDualOrb": "ArpgDualOrb (Orbs + innerer Violett-Ward)",
+            "HorizontalBar": "HorizontalBar (Horizontale Balken)"
+          }
+        },
+        "detect_hp": {
+          "display_name": "LP-Erkennung aktivieren (HP)",
+          "group": "Erkennungskanäle",
+          "description": "Standard true; für 1-LP-CI-Builds auf false setzen"
+        },
+        "detect_mana": {
+          "display_name": "Mana-Erkennung aktivieren (Mana)",
+          "group": "Erkennungskanäle",
+          "description": "Standard true; für Builds ohne Mana auf false setzen"
+        },
+        "es_detect_mode": {
+          "display_name": "Schild-Erkennungsmodus (ES / Ward)",
+          "group": "Erkennungskanäle",
+          "description": "Steuert ob und wo Energieschild / Ward abgetastet wird",
+          "presets": {
+            "Auto": "Auto (HUD-Layout-Standard)",
+            "Off": "Off (Schilderkennung aus · Reines LP/Rüstung)",
+            "HpOuterArc": "HpOuterArc (Cyan-ES-Außenbogen am Lebens-Orb · PoE2/CI)",
+            "HpOverlay": "HpOverlay (Inneres ES/Ward-Overlay im Lebens-Orb · PoE1/LE)",
+            "ManaOuterArc": "ManaOuterArc (ES-Außenbogen am Mana-Orb · Reserviert)",
+            "ManaOverlay": "ManaOverlay (Inneres ES-Overlay im Mana-Orb · PoE1 EB)",
+            "StandaloneRoi": "StandaloneRoi (Eigene ES-ROI)"
+          }
+        },
+        "primary_vital": {
+          "display_name": "Primärer Überlebens-Pool (vital_percent / Tod)",
+          "group": "Erkennungskanäle",
+          "description": "Primärer Ressourcen-Pool für vital_percent, Todeserkennung und Eil-Auslösung",
+          "presets": {
+            "Auto": "Auto (LP wenn aktiv, sonst ES wenn aktiviert)",
+            "Hp": "Hp (Leben als Haupt-Pool)",
+            "Es": "Es (Energieschild als Haupt-Pool · CI)",
+            "HpAndEs": "HpAndEs (Kombinierter LP+ES-Pool)",
+            "Mana": "Mana (Mana als Haupt-Pool · MoM)"
+          }
+        },
+        "monitor_mode": {
+          "display_name": "Überwachungsmodus",
+          "group": "Laufzeitsteuerung",
+          "description": "Background startet einen nicht-blockierenden Daemon; SingleShot misst einmalig",
+          "presets": {
+            "Background": "Background (Nicht-blockierender Hintergrund-Daemon · Standard)",
+            "SingleShot": "SingleShot (Einzelmessung ohne Hintergrund-Daemon)"
+          }
+        },
+        "poll_interval_ms": {
+          "display_name": "Abfrageintervall im Hintergrund (ms)",
+          "group": "Laufzeitsteuerung",
+          "description": "Abtastintervall des Hintergrund-Daemons in Millisekunden (16 ~ 60000, Standard 40ms)"
+        },
+        "duration_sec": {
+          "display_name": "Daemon-Laufzeit (Sek., 0 = bis Stopp)",
+          "group": "Laufzeitsteuerung",
+          "description": "Maximale Daemon-Laufzeit in Sekunden (0 läuft bis zum Stopp)"
+        },
+        "require_foreground": {
+          "display_name": "Nur im Spiel-Vordergrund aktiv (Alt-Tab-Schutz)",
+          "group": "Verdeckungsschutz & Filter",
+          "description": "Liefert hud_valid=false, wenn das Spielfenster nicht im Vordergrund ist"
+        },
+        "enable_anchor_guard": {
+          "display_name": "HUD-Anker-Verdeckungsschutz aktivieren",
+          "group": "Verdeckungsschutz & Filter",
+          "description": "Prüft statische HUD-Rahmen per NCC gegen Verdeckung durch Menüs/Inventar"
+        },
+        "anchor_threshold": {
+          "display_name": "HUD-Anker NCC-Schwellenwert (0.20 ~ 0.95)",
+          "group": "Verdeckungsschutz & Filter",
+          "description": "Minimale NCC-Ähnlichkeit für gültiges HUD (darunter hud_valid=false)"
+        },
+        "smoothing_window": {
+          "display_name": "Zeitliches Medianfilter-Fenster (1 ~ 7 Frames)",
+          "group": "Verdeckungsschutz & Filter",
+          "description": "Gleitendes Medianfenster in Frames (Standard 3; 1 deaktiviert Glättung)"
+        },
+        "enable_auto_trigger": {
+          "display_name": "Eingebauten Auslöser aktivieren (Taste / Unterablauf)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Standard false; aktivieren für automatische Tasten oder subflow:<Name>"
+        },
+        "hp_threshold": {
+          "display_name": "Niedrig-LP-Schwellenwert (%)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Löst hp_trigger aus, wenn hp_percent unter diesen Wert fällt"
+        },
+        "hp_trigger": {
+          "display_name": "Niedrig-LP-Aktion (Taste z. B. 1, oder subflow:Name)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Leer deaktiviert; Taste (1 / Q / Ctrl+1) oder subflow:<Name>"
+        },
+        "hp_cooldown_ms": {
+          "display_name": "LP-Auslöser-Abklingzeit (ms)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Unabhängige nicht-blockierende Abklingzeit für LP in Millisekunden"
+        },
+        "mana_threshold": {
+          "display_name": "Niedrig-Mana-Schwellenwert (%)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Löst mana_trigger aus, wenn mana_percent unter diesen Wert fällt"
+        },
+        "mana_trigger": {
+          "display_name": "Niedrig-Mana-Aktion (Taste z. B. 2, oder subflow:Name)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Leer deaktiviert; Taste oder subflow:<Name>"
+        },
+        "mana_cooldown_ms": {
+          "display_name": "Mana-Auslöser-Abklingzeit (ms)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Unabhängige nicht-blockierende Abklingzeit für Mana in Millisekunden"
+        },
+        "es_threshold": {
+          "display_name": "Niedrig-ES-Schwellenwert (%)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Löst es_trigger aus, wenn es_percent unter diesen Wert fällt"
+        },
+        "es_trigger": {
+          "display_name": "Niedrig-ES-Aktion (Taste z. B. Space, oder subflow:Name)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Leer deaktiviert; Taste oder subflow:<Name>"
+        },
+        "es_cooldown_ms": {
+          "display_name": "ES-Auslöser-Abklingzeit (ms)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Unabhängige nicht-blockierende Abklingzeit für ES in Millisekunden"
+        },
+        "emergency_hp_threshold": {
+          "display_name": "Notfall-LP-Schwellenwert (%)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Verkürzt die LP-Abklingzeit bei diesem Wert oder >= 60%/s Verlust auf emergency_cooldown_ms"
+        },
+        "emergency_cooldown_ms": {
+          "display_name": "Notfall-LP-Kurz-Abklingzeit (ms)",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Minimales Wiederholungsintervall im Notfall in Millisekunden"
+        },
+        "input_driver": {
+          "display_name": "Eingabetreiber für Tastenauslöser",
+          "group": "Auto-Auslöser (Taste / Unterablauf)",
+          "description": "Verwendeter Tastatureingabetreiber für direkte Tastenaktionen",
+          "presets": {
+            "Auto": "Auto (KMBox-Hardware falls verbunden, sonst Software)",
+            "Software": "Software (OS-Tastatureingabe)",
+            "Hardware": "Hardware (Nur KMBox / Makcu HID)"
+          }
+        },
+        "hp_flask_roi": {
+          "display_name": "LP-Fläschchen-Slot-ROI [x, y, w, h] (Optional)",
+          "group": "Fläschchen-Ladungserkennung (Optional)",
+          "description": "Optionaler Bereich zur Erkennung von hp_flask_ready ([0, 0, 0, 0] aus)"
+        },
+        "mana_flask_roi": {
+          "display_name": "Mana-Fläschchen-Slot-ROI [x, y, w, h] (Optional)",
+          "group": "Fläschchen-Ladungserkennung (Optional)",
+          "description": "Optionaler Bereich zur Erkennung von mana_flask_ready ([0, 0, 0, 0] aus)"
+        },
+        "debug_overlay": {
+          "display_name": "Live-HUD-Debug-Overlay",
+          "group": "Visuelles Debugging",
+          "description": "Zeigt ein transparentes Overlay mit LP/Mana-ROIs und Live-Prozentwerten",
+          "presets": {
+            "Off": "Off (Aus)",
+            "Overlay": "Overlay (Live-Overlay: LP/Mana-ROI-Rahmen & Live-Werte)"
+          }
+        }
       }
     },
     "GameLootPicker": {
