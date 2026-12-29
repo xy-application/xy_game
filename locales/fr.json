@@ -121,6 +121,9 @@
         "Hardware": "Hardware (Matériel KMBox / Makcu uniquement)",
         "Off": "Off (Désactivé)",
         "Overlay": "Overlay (Overlay HUD en direct)",
+        "OnAlert": "OnAlert (Afficher uniquement en cas de décès / chargement · Recommandé)",
+        "Always": "Always (Toujours afficher le cadre central)",
+        "Hide": "Hide (Masquer le cadre central ; détection conservée)",
         "HpOuterArc": "HpOuterArc (Arc ES cyan externe sur orbe de vie · PoE2/CI)",
         "HpOverlay": "HpOverlay (Superposition ES/Garde sur orbe de vie · PoE1/LE)",
         "ManaOuterArc": "ManaOuterArc (Arc ES externe sur orbe de mana · Réservé)",
@@ -325,11 +328,21 @@
         },
         "debug_overlay": {
           "display_name": "Overlay de débogage HUD en direct",
-          "group": "Débogage visuel",
+          "group": "Paramètres de test",
           "description": "Affiche en superposition transparente les zones ROI PV/Mana et les pourcentages",
           "presets": {
             "Off": "Off (Désactivé)",
             "Overlay": "Overlay (Overlay HUD en direct : cadres ROI et mesures)"
+          }
+        },
+        "debug_center_box": {
+          "display_name": "Affichage du cadre central (Zone Décès / Chargement)",
+          "group": "Paramètres de test",
+          "description": "Contrôle l'affichage du cadre central de détection de décès/chargement (center_roi) sur l'overlay sans affecter la détection",
+          "presets": {
+            "OnAlert": "OnAlert (Afficher uniquement en cas de décès / chargement · Recommandé)",
+            "Always": "Always (Toujours afficher le cadre central)",
+            "Hide": "Hide (Masquer le cadre central ; détection conservée)"
           }
         }
       }

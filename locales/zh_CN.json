@@ -121,6 +121,9 @@
         "Hardware": "Hardware (仅 KMBox / Makcu 硬件，不降级软件)",
         "Off": "Off (关闭)",
         "Overlay": "Overlay (实时透明叠层)",
+        "OnAlert": "OnAlert (仅死亡 / 过图告警时显示 · 推荐)",
+        "Always": "Always (始终显示中心检测框)",
+        "Hide": "Hide (隐藏中心检测框，不影响检测)",
         "HpOuterArc": "HpOuterArc (血球外围青色护盾弧 · PoE2/CI)",
         "HpOverlay": "HpOverlay (血球内部护盾/结界覆层 · PoE1/最后纪元)",
         "ManaOuterArc": "ManaOuterArc (蓝球外围护盾弧 · 扩展保留)",
@@ -325,11 +328,21 @@
         },
         "debug_overlay": {
           "display_name": "实时 HUD 调试叠加层 (Debug Overlay)",
-          "group": "可视化调试",
+          "group": "测试参数",
           "description": "在透明穿透叠层实时可视化血/蓝 ROI 对齐情况与实时百分比读数（零键鼠操作）",
           "presets": {
             "Off": "Off (关闭)",
             "Overlay": "Overlay (实时透明叠层：显示血蓝 ROI 框与实时液面读数)"
+          }
+        },
+        "debug_center_box": {
+          "display_name": "中心检测框显示 (死亡 / 过图区)",
+          "group": "测试参数",
+          "description": "控制实时叠加层中屏幕中央死亡/过图检测框 (center_roi) 的绘制方式；仅影响调试显示，不影响底层死亡与黑屏过图检测",
+          "presets": {
+            "OnAlert": "OnAlert (仅死亡 / 过图告警时显示 · 推荐)",
+            "Always": "Always (始终显示中心检测框)",
+            "Hide": "Hide (隐藏中心检测框，不影响检测)"
           }
         }
       }

@@ -121,6 +121,9 @@
         "Hardware": "Hardware (Nur KMBox / Makcu HID)",
         "Off": "Off (Aus)",
         "Overlay": "Overlay (Live-HUD-Overlay)",
+        "OnAlert": "OnAlert (Nur bei Tod-/Ladewarnung anzeigen · Empfohlen)",
+        "Always": "Always (Mittleren Prüfbereich immer anzeigen)",
+        "Hide": "Hide (Mittleren Rahmen ausblenden; Erkennung bleibt aktiv)",
         "HpOuterArc": "HpOuterArc (Cyan-ES-Außenbogen am Lebens-Orb · PoE2/CI)",
         "HpOverlay": "HpOverlay (Inneres ES/Ward-Overlay im Lebens-Orb · PoE1/LE)",
         "ManaOuterArc": "ManaOuterArc (ES-Außenbogen am Mana-Orb · Reserviert)",
@@ -325,11 +328,21 @@
         },
         "debug_overlay": {
           "display_name": "Live-HUD-Debug-Overlay",
-          "group": "Visuelles Debugging",
+          "group": "Testparameter",
           "description": "Zeigt ein transparentes Overlay mit LP/Mana-ROIs und Live-Prozentwerten",
           "presets": {
             "Off": "Off (Aus)",
             "Overlay": "Overlay (Live-Overlay: LP/Mana-ROI-Rahmen & Live-Werte)"
+          }
+        },
+        "debug_center_box": {
+          "display_name": "Anzeige des mittleren Prüfrahmens (Tod / Laden)",
+          "group": "Testparameter",
+          "description": "Steuert die Anzeige des mittleren Tod-/Lade-Prüfrahmens (center_roi) im Live-Overlay ohne Einfluss auf die Erkennung",
+          "presets": {
+            "OnAlert": "OnAlert (Nur bei Tod-/Ladewarnung anzeigen · Empfohlen)",
+            "Always": "Always (Mittleren Prüfbereich immer anzeigen)",
+            "Hide": "Hide (Mittleren Rahmen ausblenden; Erkennung bleibt aktiv)"
           }
         }
       }

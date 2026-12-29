@@ -121,6 +121,9 @@
         "Hardware": "Hardware (KMBox / Makcu ハードウェア専用)",
         "Off": "Off (無効)",
         "Overlay": "Overlay (ライブHUDオーバーレイ)",
+        "OnAlert": "OnAlert (死亡 / ロード警告時のみ表示 · 推奨)",
+        "Always": "Always (中央検出枠を常時表示)",
+        "Hide": "Hide (中央検出枠を非表示・検出は継続)",
         "HpOuterArc": "HpOuterArc (ライフ球外周シアンES弧 · PoE2/CI)",
         "HpOverlay": "HpOverlay (ライフ球内部ES/Ward重ね · PoE1/Last Epoch)",
         "ManaOuterArc": "ManaOuterArc (マナ球外周ES弧 · 拡張予約)",
@@ -325,11 +328,21 @@
         },
         "debug_overlay": {
           "display_name": "ライブ HUD デバッグオーバーレイ",
-          "group": "視覚デバッグ",
+          "group": "テストパラメータ",
           "description": "透過オーバーレイで HP/マナ ROI とリアルタイム残量を可視化します",
           "presets": {
             "Off": "Off (無効)",
             "Overlay": "Overlay (ライブHUDオーバーレイ：ROI枠とリアルタイム残量表示)"
+          }
+        },
+        "debug_center_box": {
+          "display_name": "中央検出枠の表示 (死亡 / ロード領域)",
+          "group": "テストパラメータ",
+          "description": "ライブオーバーレイ上の中央死亡・ロード検出枠 (center_roi) の表示方式を制御します（検出処理自体は常に有効）",
+          "presets": {
+            "OnAlert": "OnAlert (死亡 / ロード警告時のみ表示 · 推奨)",
+            "Always": "Always (中央検出枠を常時表示)",
+            "Hide": "Hide (中央検出枠を非表示・検出は継続)"
           }
         }
       }

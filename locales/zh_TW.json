@@ -121,6 +121,9 @@
         "Hardware": "Hardware (僅 KMBox / Makcu 硬體，不降級軟體)",
         "Off": "Off (關閉)",
         "Overlay": "Overlay (即時透明疊層)",
+        "OnAlert": "OnAlert (僅死亡 / 過圖告警時顯示 · 推薦)",
+        "Always": "Always (始終顯示中心偵測框)",
+        "Hide": "Hide (隱藏中心偵測框，不影響偵測)",
         "HpOuterArc": "HpOuterArc (血球外圍青色護盾弧 · PoE2/CI)",
         "HpOverlay": "HpOverlay (血球內部護盾/結界覆層 · PoE1/最後紀元)",
         "ManaOuterArc": "ManaOuterArc (藍球外圍護盾弧 · 擴充保留)",
@@ -325,11 +328,21 @@
         },
         "debug_overlay": {
           "display_name": "即時 HUD 除錯疊加層 (Debug Overlay)",
-          "group": "視覺化除錯",
+          "group": "測試參數",
           "description": "在透明穿透疊層即時視覺化血/藍 ROI 對齊情況與百分比讀數",
           "presets": {
             "Off": "Off (關閉)",
             "Overlay": "Overlay (即時透明疊層：顯示血藍 ROI 框與即時液面讀數)"
+          }
+        },
+        "debug_center_box": {
+          "display_name": "中心偵測框顯示 (死亡 / 過圖區)",
+          "group": "測試參數",
+          "description": "控制即時疊加層中螢幕中央死亡/過圖偵測框 (center_roi) 的繪製方式；僅影響除錯顯示，不影響底層死亡與黑屏過圖偵測",
+          "presets": {
+            "OnAlert": "OnAlert (僅死亡 / 過圖告警時顯示 · 推薦)",
+            "Always": "Always (始終顯示中心偵測框)",
+            "Hide": "Hide (隱藏中心偵測框，不影響偵測)"
           }
         }
       }

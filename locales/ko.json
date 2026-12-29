@@ -121,6 +121,9 @@
         "Hardware": "Hardware (KMBox / Makcu 하드웨어 전용)",
         "Off": "Off (끄기)",
         "Overlay": "Overlay (실시간 HUD 오버레이)",
+        "OnAlert": "OnAlert (사망 / 로딩 경고 시에만 표시 · 권장)",
+        "Always": "Always (중앙 감지 박스 항상 표시)",
+        "Hide": "Hide (중앙 감지 박스 숨김 · 감지는 유지)",
         "HpOuterArc": "HpOuterArc (생명력 오브 외곽 청록 ES 호 · PoE2/CI)",
         "HpOverlay": "HpOverlay (생명력 오브 내부 ES/보호막 · PoE1/라스트 에포크)",
         "ManaOuterArc": "ManaOuterArc (마나 오브 외곽 ES 호 · 확장 예약)",
@@ -325,11 +328,21 @@
         },
         "debug_overlay": {
           "display_name": "실시간 HUD 디버그 오버레이",
-          "group": "시각 디버깅",
+          "group": "테스트 매개변수",
           "description": "투명 오버레이로 HP/마나 ROI 및 실시간 백분율 표시",
           "presets": {
             "Off": "Off (끄기)",
             "Overlay": "Overlay (실시간 투명 오버레이: ROI 박스 및 수치 표시)"
+          }
+        },
+        "debug_center_box": {
+          "display_name": "중앙 감지 박스 표시 (사망 / 로딩 영역)",
+          "group": "테스트 매개변수",
+          "description": "실시간 오버레이에서 화면 중앙 사망/로딩 감지 박스(center_roi) 표시 방식을 제어합니다(실제 감지 로직에는 영향 없음)",
+          "presets": {
+            "OnAlert": "OnAlert (사망 / 로딩 경고 시에만 표시 · 권장)",
+            "Always": "Always (중앙 감지 박스 항상 표시)",
+            "Hide": "Hide (중앙 감지 박스 숨김 · 감지는 유지)"
           }
         }
       }

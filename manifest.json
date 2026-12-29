@@ -1,7 +1,7 @@
 {
   "plugin_id": "xy_game",
   "name": "游戏黑盒仿真与视觉导航 (Game Automation & Navigation)",
-  "version": "0.57.0",
+  "version": "0.57.1",
   "group": "Game",
   "group_icon": "🎮",
   "description": "提供 2.5D/3D 游戏视觉导航、透视投影标定、JPS 智能寻路、自主前沿迷雾巡检、光流防卡死脱困与 KMBox / Makcu 硬件级人机拟真交互",
@@ -671,7 +671,7 @@
           "display_name": "实时导航调试叠加层 (Debug Overlay)",
           "intrinsic_type": "Enum",
           "enum_type": "GameDebugOverlayMode",
-          "group": "可视化调试",
+          "group": "测试参数",
           "default_type": "Enum",
           "default_value": "Off",
           "presets": ["Off", "Overlay", "ObserveOnly", "SidePanel"],
@@ -1144,7 +1144,7 @@
           "display_name": "实时战斗调试叠加层 (Debug Overlay)",
           "intrinsic_type": "Enum",
           "enum_type": "GameDebugOverlayMode",
-          "group": "可视化调试",
+          "group": "测试参数",
           "default_type": "Enum",
           "default_value": "Off",
           "presets": ["Off", "Overlay", "ObserveOnly"],
@@ -1735,7 +1735,7 @@
           "display_name": "实时 HUD 调试叠加层 (Debug Overlay)",
           "intrinsic_type": "Enum",
           "enum_type": "GameHudDebugOverlayMode",
-          "group": "可视化调试",
+          "group": "测试参数",
           "default_type": "Enum",
           "default_value": "Off",
           "presets": ["Off", "Overlay"],
@@ -1744,6 +1744,26 @@
             { "id": "Overlay", "display_title": "Overlay (实时透明叠层：显示血蓝 ROI 框与实时液面读数)" }
           ],
           "description": "在透明穿透叠层实时可视化血/蓝 ROI 对齐情况与实时百分比读数（零键鼠操作）"
+        },
+        {
+          "name": "debug_center_box",
+          "display_name": "中心检测框显示 (死亡 / 过图区)",
+          "intrinsic_type": "Enum",
+          "enum_type": "GameHudDebugCenterBoxMode",
+          "group": "测试参数",
+          "visible_if": {
+            "field": "debug_overlay",
+            "one_of": ["Overlay"]
+          },
+          "default_type": "Enum",
+          "default_value": "OnAlert",
+          "presets": ["OnAlert", "Always", "Hide"],
+          "preset_items": [
+            { "id": "OnAlert", "display_title": "OnAlert (仅死亡 / 过图告警时显示 · 推荐)" },
+            { "id": "Always", "display_title": "Always (始终显示中心检测框)" },
+            { "id": "Hide", "display_title": "Hide (隐藏中心检测框，不影响检测)" }
+          ],
+          "description": "控制实时叠加层中屏幕中央死亡/过图检测框 (center_roi) 的绘制方式；仅影响调试显示，不影响底层死亡与黑屏过图检测"
         }
       ],
       "output_type": "GameHudStatus"

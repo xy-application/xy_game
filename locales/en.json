@@ -121,6 +121,9 @@
         "Hardware": "Hardware (Strict KMBox / Makcu HID Only)",
         "Off": "Off (Disabled)",
         "Overlay": "Overlay (Live HUD Overlay)",
+        "OnAlert": "OnAlert (Show Only on Death / Loading Alert · Recommended)",
+        "Always": "Always (Always Show Center Guard Box)",
+        "Hide": "Hide (Hide Center Box; Detection Stays Active)",
         "HpOuterArc": "HpOuterArc (Life Orb Outer Cyan ES Arc · PoE2/CI)",
         "HpOverlay": "HpOverlay (Life Orb Inner ES/Ward Overlay · PoE1/Last Epoch)",
         "ManaOuterArc": "ManaOuterArc (Mana Orb Outer ES Arc · Reserved)",
@@ -325,11 +328,21 @@
         },
         "debug_overlay": {
           "display_name": "Live HUD Debug Overlay",
-          "group": "Visual Debugging",
+          "group": "Test Parameters",
           "description": "Renders transparent click-through overlay visualizing HP/Mana ROIs and live percentage readouts",
           "presets": {
             "Off": "Off (Disabled)",
             "Overlay": "Overlay (Live Transparent Overlay: HP/Mana ROI Boxes & Live Readouts)"
+          }
+        },
+        "debug_center_box": {
+          "display_name": "Center Guard Box Display (Death / Loading ROI)",
+          "group": "Test Parameters",
+          "description": "Controls rendering of the center death/loading guard ROI box (center_roi) on the live overlay without affecting underlying detection",
+          "presets": {
+            "OnAlert": "OnAlert (Show Only on Death / Loading Alert · Recommended)",
+            "Always": "Always (Always Show Center Guard Box)",
+            "Hide": "Hide (Hide Center Box; Detection Stays Active)"
           }
         }
       }
